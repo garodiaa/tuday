@@ -11,7 +11,7 @@ export function Header({
   onChangeStudent,
 }) {
   return (
-    <div className="bg-base-100 sticky top-0 z-20 border-b border-base-200">
+    <div className="bg-base-100 sticky top-0 z-20 border-b border-base-200 pt-safe">
       <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
         <div className="w-10" />
 
