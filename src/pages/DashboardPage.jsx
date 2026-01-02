@@ -1,8 +1,16 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Users } from "lucide-react";
+import {
+  IoChevronBack,
+  IoChevronForward,
+  IoPeopleOutline,
+  IoAdd,
+  IoTrashOutline,
+  IoLogoGoogle,
+  IoLogOutOutline,
+} from "react-icons/io5";
 import { LoadingScreen } from "../components/LoadingScreen";
 import { Header } from "../components/Header";
-import { Sidebar } from "../components/Sidebar";
+import { BottomNav } from "../components/BottomNav";
 import { CalendarGrid } from "../components/CalendarGrid";
 import { NotesCard } from "../components/NotesCard";
 import { SessionModal } from "../components/SessionModal";
@@ -10,9 +18,16 @@ import { useAuth } from "../hooks/useAuth";
 import { useStudents } from "../hooks/useStudents";
 import { MONTHS, generateDateKey } from "../lib/date";
 import { addStudent, deleteStudent, updateStudent } from "../services/students";
+import logo from "../assets/logo.png";
 
 export default function DashboardPage() {
-  const { user, loading: authLoading, error: authError } = useAuth();
+  const {
+    user,
+    loading: authLoading,
+    error: authError,
+    login,
+    logout,
+  } = useAuth();
   const {
     students,
     loading: studentsLoading,
@@ -35,9 +50,8 @@ export default function DashboardPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   // UI State
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("calendar");
   const [newStudentName, setNewStudentName] = useState("");
-  const [isStudentDropdownOpen, setIsStudentDropdownOpen] = useState(false);
 
   // Todo/Notes State
   const [todoText, setTodoText] = useState("");
@@ -55,9 +69,9 @@ export default function DashboardPage() {
 
   const selectStudent = (id) => {
     setSelectedStudentId(id);
-    setIsStudentDropdownOpen(false);
     setIsTodoDirty(false);
     setTodoText("");
+    setActiveTab("calendar");
   };
 
   const monthlyStats = useMemo(() => {
@@ -97,7 +111,6 @@ export default function DashboardPage() {
     const docRef = await addStudent(user.uid, newStudentName);
     setNewStudentName("");
     selectStudent(docRef.id);
-    setIsSidebarOpen(false);
   };
 
   const handleDeleteStudent = async (studentId) => {
@@ -174,7 +187,7 @@ export default function DashboardPage() {
                 </p>
                 <p>
                   In Firebase Console: <b>Authentication</b> →{" "}
-                  <b>Get started</b>, then enable <b>Anonymous</b> sign-in.
+                  <b>Get started</b>, then enable <b>Google</b> sign-in.
                 </p>
                 <p>
                   If it still fails: in Google Cloud Console enable the{" "}
@@ -226,38 +239,162 @@ service cloud.firestore {
       <Header
         students={students}
         selectedStudent={selectedStudent}
-        selectedStudentId={activeStudentId}
-        onOpenSidebar={() => setIsSidebarOpen(true)}
         onChangeStudent={changeStudent}
-        isDropdownOpen={isStudentDropdownOpen}
-        setIsDropdownOpen={setIsStudentDropdownOpen}
-        onSelectStudent={selectStudent}
       />
 
       <main className="flex-1 overflow-y-auto px-4 py-4 pb-28">
         <div className="max-w-lg mx-auto w-full space-y-5">
-          {!selectedStudent ? (
+          {activeTab === "profile" ? (
+            <div className="card bg-base-100 shadow-sm">
+              <div className="card-body p-6 text-center">
+                <h2 className="card-title justify-center text-2xl mb-6">
+                  Profile
+                </h2>
+                {user ? (
+                  <div className="flex flex-col items-center gap-4">
+                    {user.photoURL ? (
+                      <img
+                        src={user.photoURL}
+                        alt={user.displayName}
+                        className="w-24 h-24 rounded-full border-4 border-base-200"
+                      />
+                    ) : (
+                      <div className="w-24 h-24 rounded-full bg-base-200 flex items-center justify-center text-4xl font-bold opacity-40">
+                        {user.displayName?.[0] || user.email?.[0] || "?"}
+                      </div>
+                    )}
+                    <div>
+                      <div className="font-bold text-lg">
+                        {user.displayName || "User"}
+                      </div>
+                      <div className="text-sm opacity-60">{user.email}</div>
+                    </div>
+                    <button
+                      onClick={logout}
+                      className="btn btn-outline btn-error mt-4"
+                    >
+                      <IoLogOutOutline className="w-5 h-5" />
+                      Sign Out
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center gap-4 py-8">
+                    <p className="opacity-70 mb-4">
+                      Sign in to sync your data across devices.
+                    </p>
+                    <button
+                      onClick={login}
+                      className="btn btn-primary btn-wide"
+                    >
+                      <IoLogoGoogle className="w-5 h-5" />
+                      Sign in with Google
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : !user ? (
             <div className="flex flex-col items-center justify-center py-20 text-center opacity-70">
-              <div className="w-24 h-24 bg-base-100 rounded-3xl flex items-center justify-center mb-6 border border-base-200">
-                <Users className="w-10 h-10 opacity-40" />
+              <img src={logo} alt="EdLog" className="w-24 h-24 object-contain mb-6 rounded-2xl" />
+              <h2 className="text-2xl font-black opacity-90">Welcome</h2>
+              <p className="mt-2 text-sm mb-8">
+                Please sign in to access your dashboard.
+              </p>
+              <button onClick={login} className="btn btn-primary">
+                <IoLogoGoogle className="w-5 h-5 mr-2" />
+                Sign in with Google
+              </button>
+            </div>
+          ) : activeTab === "students" ? (
+            <div className="space-y-6">
+              <div className="card bg-base-100 shadow-sm">
+                <div className="card-body p-5">
+                  <h2 className="card-title text-lg mb-4">Add Student</h2>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleAddStudent();
+                    }}
+                    className="flex gap-2"
+                  >
+                    <input
+                      value={newStudentName}
+                      onChange={(e) => setNewStudentName(e.target.value)}
+                      placeholder="New student name..."
+                      className="input input-bordered w-full focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!newStudentName.trim()}
+                      className="btn btn-primary btn-square"
+                      aria-label="Add student"
+                    >
+                      <IoAdd className="w-5 h-5" />
+                    </button>
+                  </form>
+                </div>
+              </div>
+
+              <div className="card bg-base-100 shadow-sm">
+                <div className="card-body p-5">
+                  <h2 className="card-title text-lg mb-4">Your Students</h2>
+                  <div className="space-y-2">
+                    {students.map((s) => (
+                      <div
+                        key={s.id}
+                        className={`flex items-center justify-between p-3 rounded-2xl cursor-pointer border border-base-200 ${
+                          activeStudentId === s.id
+                            ? "bg-base-200/60 text-primary"
+                            : "hover:bg-base-200/40"
+                        }`}
+                        onClick={() => selectStudent(s.id)}
+                      >
+                        <span className="font-semibold truncate">{s.name}</span>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-circle btn-sm"
+                          aria-label="Delete student"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteStudent(s.id);
+                          }}
+                        >
+                          <IoTrashOutline className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+
+                    {students.length === 0 && (
+                      <div className="text-sm opacity-60 text-center py-4">
+                        No students yet. Add one above!
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : !selectedStudent ? (
+            <div className="flex flex-col items-center justify-center py-20 text-center opacity-70">
+              <div className="w-24 h-24 bg-base-100 rounded-3xl flex items-center justify-center mb-6 shadow-sm">
+                <IoPeopleOutline className="w-10 h-10 opacity-40" />
               </div>
               <h2 className="text-2xl font-black opacity-90">
                 No Student Selected
               </h2>
               <p className="mt-2 text-sm">
-                Open the menu to add your first student.
+                Go to the Students tab to add your first student.
               </p>
               <button
                 type="button"
-                onClick={() => setIsSidebarOpen(true)}
+                onClick={() => setActiveTab("students")}
                 className="btn btn-primary mt-8"
               >
-                Add Student
+                Manage Students
               </button>
             </div>
           ) : (
             <>
-              <div className="card bg-base-100 border border-base-200">
+              <div className="card bg-base-100 shadow-sm">
                 <div className="card-body p-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -267,7 +404,7 @@ service cloud.firestore {
                         className="btn btn-ghost btn-circle"
                         aria-label="Previous month"
                       >
-                        <ChevronLeft className="w-5 h-5" />
+                        <IoChevronBack className="w-5 h-5" />
                       </button>
                       <div>
                         <div className="text-xl font-black leading-none">
@@ -283,7 +420,7 @@ service cloud.firestore {
                         className="btn btn-ghost btn-circle"
                         aria-label="Next month"
                       >
-                        <ChevronRight className="w-5 h-5" />
+                        <IoChevronForward className="w-5 h-5" />
                       </button>
                     </div>
 
@@ -324,17 +461,7 @@ service cloud.firestore {
         </div>
       </main>
 
-      <Sidebar
-        open={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
-        students={students}
-        selectedStudentId={activeStudentId}
-        onSelectStudent={selectStudent}
-        newStudentName={newStudentName}
-        setNewStudentName={setNewStudentName}
-        onAddStudent={handleAddStudent}
-        onDeleteStudent={handleDeleteStudent}
-      />
+      <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} />
 
       <SessionModal
         open={isModalOpen}

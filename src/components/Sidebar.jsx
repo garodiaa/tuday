@@ -1,4 +1,4 @@
-import { Calendar, Plus, Trash2 } from "lucide-react";
+import { IoCalendarOutline, IoAdd, IoTrashOutline } from "react-icons/io5";
 
 export function Sidebar({
   open,
@@ -25,7 +25,7 @@ export function Sidebar({
       <div className="absolute inset-y-0 left-0 w-4/5 max-w-xs bg-base-100 shadow-2xl">
         <div className="p-6 bg-base-200/50 border-b border-base-200">
           <h2 className="text-xl font-black flex items-center gap-2">
-            <Calendar className="w-6 h-6 text-primary" />
+            <IoCalendarOutline className="w-6 h-6 text-primary" />
             EdLog
           </h2>
         </div>
@@ -50,7 +50,7 @@ export function Sidebar({
               className="btn btn-primary btn-square"
               aria-label="Add student"
             >
-              <Plus className="w-5 h-5" />
+              <IoAdd className="w-5 h-5" />
             </button>
           </form>
 
@@ -82,7 +82,7 @@ export function Sidebar({
                     onDeleteStudent(s.id);
                   }}
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <IoTrashOutline className="w-4 h-4" />
                 </button>
               </div>
             ))}

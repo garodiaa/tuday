@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { onAuthStateChanged, signInAnonymously } from "firebase/auth";
+import {
+  onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+} from "firebase/auth";
 import { auth, firebaseConfigError } from "../lib/firebase";
 
 export function useAuth() {
@@ -12,29 +17,32 @@ export function useAuth() {
   useEffect(() => {
     if (initialError) return;
 
-    let isMounted = true;
-
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      if (!isMounted) return;
       setUser(currentUser);
       setLoading(false);
     });
 
-    (async () => {
-      try {
-        await signInAnonymously(auth);
-      } catch (err) {
-        if (!isMounted) return;
-        setError(err);
-        setLoading(false);
-      }
-    })();
-
-    return () => {
-      isMounted = false;
-      unsubscribe();
-    };
+    return () => unsubscribe();
   }, [initialError]);
 
-  return { user, loading, error };
+  const login = async () => {
+    if (!auth) return;
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  const logout = async () => {
+    if (!auth) return;
+    try {
+      await signOut(auth);
+    } catch (err) {
+      setError(err);
+    }
+  };
+
+  return { user, loading, error, login, logout };
 }

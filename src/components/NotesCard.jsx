@@ -1,13 +1,13 @@
-import { Eraser, FileText } from "lucide-react";
+import { IoTrashOutline, IoDocumentTextOutline } from "react-icons/io5";
 
 export function NotesCard({ value, dirty, onChange, onSave, onClear }) {
   return (
-    <div className="card bg-base-100 border border-base-200">
+    <div className="card bg-base-100 shadow-sm">
       <div className="card-body p-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-bold flex items-center gap-2">
-            <FileText className="w-4 h-4 text-primary" />
-            Student Notes
+            <IoDocumentTextOutline className="w-4 h-4 text-primary" />
+            Notes
           </h3>
 
           <div className="flex gap-2">
@@ -18,7 +18,7 @@ export function NotesCard({ value, dirty, onChange, onSave, onClear }) {
                 aria-label="Clear notes"
                 onClick={onClear}
               >
-                <Eraser className="w-4 h-4" />
+                <IoTrashOutline className="w-4 h-4" />
               </button>
             )}
 
@@ -36,8 +36,8 @@ export function NotesCard({ value, dirty, onChange, onSave, onClear }) {
         <textarea
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Payment details, progress notes, reminders..."
-          className="textarea textarea-bordered w-full h-24"
+          placeholder="Reminders..."
+          className="textarea textarea-ghost bg-base-200/30 w-full h-24 focus:bg-base-200/50 transition-colors"
         />
       </div>
     </div>

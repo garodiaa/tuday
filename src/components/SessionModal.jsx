@@ -1,4 +1,4 @@
-import { Check, FileText, X } from "lucide-react";
+import { IoCheckmark, IoDocumentTextOutline, IoClose } from "react-icons/io5";
 import { safeFormatDate, safeGetDay } from "../lib/date";
 
 export function SessionModal({
@@ -37,7 +37,7 @@ export function SessionModal({
             onClick={onClose}
             className="btn btn-ghost btn-circle"
           >
-            <X className="w-5 h-5" />
+            <IoClose className="w-5 h-5" />
           </button>
         </div>
 
@@ -46,33 +46,35 @@ export function SessionModal({
           onClick={onToggleTaught}
           className={`w-full py-4 px-6 rounded-2xl flex items-center justify-between border-2 transition-all mb-6 ${
             data.taught
-              ? "bg-success/10 border-success"
+              ? "bg-secondary/10 border-secondary"
               : "bg-base-100 border-base-200"
           }`}
         >
           <div className="flex items-center gap-3">
             <div
               className={`p-2 rounded-full ${
-                data.taught ? "bg-success text-success-content" : "bg-base-200"
+                data.taught
+                  ? "bg-secondary text-secondary-content"
+                  : "bg-base-200"
               }`}
             >
-              <Check className="w-5 h-5" />
+              <IoCheckmark className="w-5 h-5" />
             </div>
             <div className="text-left">
-              <div className="font-bold text-lg">Class Taught</div>
+              <div className="font-bold text-lg">Taught</div>
               <div className="text-xs opacity-70">Mark attendance</div>
             </div>
           </div>
-          {data.taught && <span className="font-bold text-success">ON</span>}
+          {data.taught && <span className="font-bold text-secondary">ON</span>}
         </button>
 
         <div className="relative mb-6">
-          <FileText className="absolute top-4 left-4 w-5 h-5 opacity-50" />
+          <IoDocumentTextOutline className="absolute top-3 left-4 w-5 h-5 opacity-50" />
           <textarea
             value={data.topic}
             onChange={(e) => onChangeTopic(e.target.value)}
-            placeholder="What did you teach?"
-            className="textarea textarea-bordered w-full h-32 pl-12"
+            placeholder="Taught or Notes..."
+            className="textarea textarea-bordered w-full h-32 pl-12 py-3 focus:outline-none"
           />
         </div>
 
