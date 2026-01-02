@@ -236,11 +236,13 @@ service cloud.firestore {
 
   return (
     <div className="min-h-dvh bg-base-200 text-base-content flex flex-col overflow-hidden">
-      <Header
-        students={students}
-        selectedStudent={selectedStudent}
-        onChangeStudent={changeStudent}
-      />
+      {user && (
+        <Header
+          students={students}
+          selectedStudent={selectedStudent}
+          onChangeStudent={changeStudent}
+        />
+      )}
 
       <main className="flex-1 overflow-y-auto px-4 py-4 pb-28">
         <div className="max-w-lg mx-auto w-full space-y-5">
@@ -461,7 +463,7 @@ service cloud.firestore {
         </div>
       </main>
 
-      <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} />
+      {user && <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} />}
 
       <SessionModal
         open={isModalOpen}
