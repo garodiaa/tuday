@@ -1,16 +1,51 @@
-# React + Vite
+## EdLog
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Mobile-first tutor/student session tracker built with:
 
-Currently, two official plugins are available:
+- React + Vite
+- TailwindCSS + DaisyUI
+- Firebase Auth (anonymous) + Firestore
+- React Router
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+### Setup
 
-## React Compiler
+1. Create a local env file:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Copy `.env.example` → `.env`
+- Fill in your Firebase Web App config values
 
-## Expanding the ESLint configuration
+2. Install & run:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `npm install`
+- `npm run dev`
+
+### Firebase / Firestore
+
+The app reads config from Vite env vars (`VITE_*`).
+
+Firestore data is stored under:
+
+- Default: `users/{uid}/students`
+- You can change this by setting `VITE_FIRESTORE_BASE_PATH` (see `.env.example`).
+
+#### Firestore Security Rules
+
+If you see “Missing or insufficient permissions”, publish rules like this (for the default path):
+
+```txt
+rules_version = '2';
+service cloud.firestore {
+	match /databases/{database}/documents {
+		match /users/{uid}/students/{studentId} {
+			allow read, write: if request.auth != null && request.auth.uid == uid;
+		}
+	}
+}
+```
+
+### Deploy (Vercel)
+
+- Import the GitHub repo into Vercel
+- Add the same `VITE_FIREBASE_*` env vars in Vercel Project Settings → Environment Variables
+- Build command: `npm run build`
+- Output directory: `dist`
