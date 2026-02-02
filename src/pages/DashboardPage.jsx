@@ -5,6 +5,9 @@ import {
   IoPeopleOutline,
   IoAdd,
   IoTrashOutline,
+  IoPencilOutline,
+  IoCheckmark,
+  IoClose,
   IoLogoGoogle,
   IoLogOutOutline,
 } from "react-icons/io5";
@@ -52,6 +55,8 @@ export default function DashboardPage() {
   // UI State
   const [activeTab, setActiveTab] = useState("calendar");
   const [newStudentName, setNewStudentName] = useState("");
+  const [editingStudentId, setEditingStudentId] = useState(null);
+  const [editName, setEditName] = useState("");
 
   // Todo/Notes State
   const [todoText, setTodoText] = useState("");
@@ -119,6 +124,27 @@ export default function DashboardPage() {
 
     await deleteStudent(user.uid, studentId);
     if (activeStudentId === studentId) setSelectedStudentId(null);
+  };
+
+  const handleStartEditing = (student, e) => {
+    e.stopPropagation();
+    setEditingStudentId(student.id);
+    setEditName(student.name);
+  };
+
+  const handleSaveEditing = async (e) => {
+    e.stopPropagation();
+    if (!user || !editName.trim()) return;
+
+    await updateStudent(user.uid, editingStudentId, { name: editName });
+    setEditingStudentId(null);
+    setEditName("");
+  };
+
+  const handleCancelEditing = (e) => {
+    e.stopPropagation();
+    setEditingStudentId(null);
+    setEditName("");
   };
 
   const handleDayClick = (day) => {
@@ -344,25 +370,73 @@ service cloud.firestore {
                     {students.map((s) => (
                       <div
                         key={s.id}
-                        className={`flex items-center justify-between p-3 rounded-2xl cursor-pointer border border-base-200 ${
+                        className={`group flex items-center justify-between p-3 rounded-2xl cursor-pointer border border-base-200 ${
                           activeStudentId === s.id
                             ? "bg-base-200/60 text-primary"
                             : "hover:bg-base-200/40"
                         }`}
-                        onClick={() => selectStudent(s.id)}
+                        onClick={() => !editingStudentId && selectStudent(s.id)}
                       >
-                        <span className="font-semibold truncate">{s.name}</span>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-circle btn-sm"
-                          aria-label="Delete student"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteStudent(s.id);
-                          }}
-                        >
-                          <IoTrashOutline className="w-4 h-4" />
-                        </button>
+                        {editingStudentId === s.id ? (
+                          <div
+                            className="flex items-center gap-2 w-full"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <input
+                              type="text"
+                              value={editName}
+                              onChange={(e) => setEditName(e.target.value)}
+                              className="input input-sm input-bordered w-full h-8 flex-1"
+                              autoFocus
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") handleSaveEditing(e);
+                                if (e.key === "Escape") handleCancelEditing(e);
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            <div className="flex gap-1 shrink-0">
+                              <button
+                                onClick={handleSaveEditing}
+                                className="btn btn-xs btn-circle btn-primary"
+                              >
+                                <IoCheckmark className="w-3 h-3" />
+                              </button>
+                              <button
+                                onClick={handleCancelEditing}
+                                className="btn btn-xs btn-circle btn-ghost"
+                              >
+                                <IoClose className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <span className="font-semibold truncate flex-1">
+                              {s.name}
+                            </span>
+                            <div className="flex gap-0.5 items-center">
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-circle btn-sm opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+                                aria-label="Edit student"
+                                onClick={(e) => handleStartEditing(s, e)}
+                              >
+                                <IoPencilOutline className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-circle btn-sm opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+                                aria-label="Delete student"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteStudent(s.id);
+                                }}
+                              >
+                                <IoTrashOutline className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </>
+                        )}
                       </div>
                     ))}
 
