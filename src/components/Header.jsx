@@ -2,6 +2,8 @@ import {
   IoChevronBack,
   IoChevronForward,
   IoMenu,
+  IoMoonOutline,
+  IoSunnyOutline,
 } from "react-icons/io5";
 import logo from "../assets/logo.png";
 
@@ -93,7 +95,18 @@ export function Header({
           )}
         </div>
 
-        <div className="w-10" />
+        <div className="w-10 flex items-center justify-end">
+          <label className="swap swap-rotate">
+            <input
+              type="checkbox"
+              className="theme-controller"
+              value="dark"
+              aria-label="Toggle dark mode"
+            />
+            <IoSunnyOutline className="swap-off w-6 h-6" />
+            <IoMoonOutline className="swap-on w-6 h-6" />
+          </label>
+        </div>
       </div>
     </div>
   );

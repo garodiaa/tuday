@@ -11,6 +11,7 @@ import {
   IoLogoGoogle,
   IoLogOutOutline,
 } from "react-icons/io5";
+import { CiEraser } from "react-icons/ci";
 import { LoadingScreen } from "../components/LoadingScreen";
 import { Header } from "../components/Header";
 import { BottomNav } from "../components/BottomNav";
@@ -53,7 +54,7 @@ export default function DashboardPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   // UI State
-  const [activeTab, setActiveTab] = useState("calendar");
+  const [activeTab, setActiveTab] = useState("overview");
   const [newStudentName, setNewStudentName] = useState("");
   const [editingStudentId, setEditingStudentId] = useState(null);
   const [editName, setEditName] = useState("");
@@ -496,7 +497,7 @@ service cloud.firestore {
                           {student.name}
                         </div>
 
-                        <div className="overflow-hidden rounded-2xl border border-base-200">
+                        <div className="overflow-hidden rounded-xl border border-base-200">
                           <table className="w-full border-collapse text-center">
                             <tbody>
                               {Array.from({ length: 4 }, (_, row) => (
@@ -506,7 +507,7 @@ service cloud.firestore {
                                     return (
                                       <td
                                         key={`${student.id}-${index}`}
-                                        className="border border-base-200 p-0"
+                                        className="border border-base-300 p-0"
                                       >
                                         <input
                                           value={values[index]}
@@ -538,17 +539,30 @@ service cloud.firestore {
                           </table>
                         </div>
 
-                        <input
-                          type="text"
-                          value={noteValue}
-                          onChange={(e) =>
-                            handleOverviewNoteChange(student.id, e.target.value)
-                          }
-                          onBlur={() => handleOverviewCommit(student)}
-                          placeholder="Note or reminder..."
-                          className="input input-bordered w-full focus-within:outline-none"
-                          aria-label={`Note for ${student.name}`}
-                        />
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={noteValue}
+                            onChange={(e) =>
+                              handleOverviewNoteChange(student.id, e.target.value)
+                            }
+                            onBlur={() => handleOverviewCommit(student)}
+                            placeholder="Note or reminder..."
+                            className="input input-bordered w-full focus-within:outline-none"
+                            aria-label={`Note for ${student.name}`}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm h-10 px-3"
+                            aria-label={`Clear note for ${student.name}`}
+                            onClick={() => {
+                              handleOverviewNoteChange(student.id, "");
+                              handleOverviewCommit(student);
+                            }}
+                          >
+                            <CiEraser className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -614,7 +628,7 @@ service cloud.firestore {
                               type="text"
                               value={editName}
                               onChange={(e) => setEditName(e.target.value)}
-                              className="input input-sm input-bordered w-full h-8 flex-1"
+                              className="input input-sm input-bordered w-full h-8 flex-1 focus-within:border-none"
                               autoFocus
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") handleSaveEditing(e);

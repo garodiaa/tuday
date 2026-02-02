@@ -38,6 +38,41 @@
   --noise: 0;
 }
 
+@plugin "daisyui/theme" {
+  name: "dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: "dark";
+  --color-base-100: oklch(12% 0 0);
+  --color-base-200: oklch(22% 0 0);
+  --color-base-300: oklch(30% 0 0);
+  --color-base-content: oklch(95% 0 0);
+  --color-primary: oklch(70% 0.24 277.023);
+  --color-primary-content: oklch(20% 0.04 277.023);
+  --color-secondary: oklch(72% 0.196 126.665);
+  --color-secondary-content: oklch(20% 0.04 172.552);
+  --color-accent: oklch(72% 0.213 47.604);
+  --color-accent-content: oklch(20% 0.05 53.813);
+  --color-neutral: oklch(30% 0 0);
+  --color-neutral-content: oklch(96% 0 0);
+  --color-info: oklch(72% 0.16 232.661);
+  --color-info-content: oklch(20% 0.04 243.157);
+  --color-success: oklch(72% 0.233 130.85);
+  --color-success-content: oklch(20% 0.04 166.113);
+  --color-warning: oklch(72% 0.183 55.934);
+  --color-warning-content: oklch(20% 0.05 36.259);
+  --color-error: oklch(66% 0.237 25.331);
+  --color-error-content: oklch(20% 0.05 25.723);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
 
 
 
