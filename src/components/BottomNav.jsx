@@ -1,5 +1,6 @@
 import {
   IoCalendarOutline,
+  IoGridOutline,
   IoPeopleOutline,
   IoPersonOutline,
 } from "react-icons/io5";
@@ -13,6 +14,13 @@ export function BottomNav({ activeTab, onChangeTab }) {
       >
         <IoCalendarOutline className="size-[1.5em]" />
         <span className="dock-label">Calendar</span>
+      </button>
+      <button
+        className={`${activeTab === "overview" ? "dock-active text-primary" : ""}`}
+        onClick={() => onChangeTab("overview")}
+      >
+        <IoGridOutline className="size-[1.5em]" />
+        <span className="dock-label">Overview</span>
       </button>
       <button
         className={`${activeTab === "students" ? "dock-active text-primary" : ""}`}

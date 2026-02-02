@@ -19,7 +19,7 @@ import { NotesCard } from "../components/NotesCard";
 import { SessionModal } from "../components/SessionModal";
 import { useAuth } from "../hooks/useAuth";
 import { useStudents } from "../hooks/useStudents";
-import { MONTHS, generateDateKey } from "../lib/date";
+import { MONTHS, generateDateKey, getDaysInMonth } from "../lib/date";
 import { addStudent, deleteStudent, updateStudent } from "../services/students";
 import logo from "../assets/logo.png";
 
@@ -57,12 +57,24 @@ export default function DashboardPage() {
   const [newStudentName, setNewStudentName] = useState("");
   const [editingStudentId, setEditingStudentId] = useState(null);
   const [editName, setEditName] = useState("");
+  const [overviewDrafts, setOverviewDrafts] = useState({});
+  const [overviewNotesDrafts, setOverviewNotesDrafts] = useState({});
 
   // Todo/Notes State
   const [todoText, setTodoText] = useState("");
   const [isTodoDirty, setIsTodoDirty] = useState(false);
 
   const todoValue = isTodoDirty ? todoText : selectedStudent?.todo || "";
+
+  const nameColors = [
+    "text-primary",
+    "text-secondary",
+    "text-accent",
+    "text-info",
+    "text-success",
+    "text-warning",
+    "text-error",
+  ];
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -124,6 +136,132 @@ export default function DashboardPage() {
 
     await deleteStudent(user.uid, studentId);
     if (activeStudentId === studentId) setSelectedStudentId(null);
+  };
+
+  const getMonthKey = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
+  const getSessionDaysForMonth = (student) => {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth() + 1;
+    const sessions = student?.sessions || {};
+
+    const days = Object.entries(sessions)
+      .filter(([key, session]) => {
+        const [y, m, d] = key.split("-").map(Number);
+        return y === year && m === month && session?.taught;
+      })
+      .map(([key]) => Number(key.split("-")[2]))
+      .filter((day) => Number.isFinite(day))
+      .sort((a, b) => a - b);
+
+    return Array.from(new Set(days));
+  };
+
+  const getOverviewValues = (student) => {
+    const monthKey = getMonthKey(currentDate);
+    const draft = overviewDrafts?.[student.id]?.[monthKey];
+    if (draft) return Array.from({ length: 16 }, (_, i) => draft[i] ?? "");
+
+    const sessionDays = getSessionDaysForMonth(student);
+    const values = sessionDays.map((day) => String(day)).slice(0, 16);
+    return Array.from({ length: 16 }, (_, i) => values[i] ?? "");
+  };
+
+  const getOverviewNote = (student) => {
+    const monthKey = getMonthKey(currentDate);
+    return (
+      overviewNotesDrafts?.[student.id]?.[monthKey] ??
+      student?.overviewNotes?.[monthKey] ??
+      ""
+    );
+  };
+
+  const handleOverviewCellChange = (studentId, index, value) => {
+    const cleaned = value.replace(/[^\d]/g, "");
+    let next = cleaned.slice(0, 2);
+    if (next && (Number(next) < 1 || Number(next) > 31)) return;
+
+    const monthKey = getMonthKey(currentDate);
+    setOverviewDrafts((prev) => {
+      const studentDraft = prev[studentId]?.[monthKey] || [];
+      const nextValues = Array.from({ length: 16 }, (_, i) => studentDraft[i] ?? "");
+      nextValues[index] = next;
+      return {
+        ...prev,
+        [studentId]: {
+          ...(prev[studentId] || {}),
+          [monthKey]: nextValues,
+        },
+      };
+    });
+  };
+
+  const handleOverviewNoteChange = (studentId, value) => {
+    const monthKey = getMonthKey(currentDate);
+    setOverviewNotesDrafts((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...(prev[studentId] || {}),
+        [monthKey]: value,
+      },
+    }));
+  };
+
+  const handleOverviewCommit = async (student) => {
+    if (!user) return;
+    const monthKey = getMonthKey(currentDate);
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+    const daysInMonth = getDaysInMonth(year, month);
+
+    const draftValues = getOverviewValues(student);
+    const normalized = draftValues.map((value) => {
+      const parsed = Number.parseInt(value, 10);
+      if (!Number.isFinite(parsed)) return "";
+      if (parsed < 1 || parsed > daysInMonth) return "";
+      return String(parsed);
+    });
+
+    const nextOverview = {
+      ...(student.overview || {}),
+      [monthKey]: normalized,
+    };
+
+    const nextNotes = {
+      ...(student.overviewNotes || {}),
+      [monthKey]: getOverviewNote(student),
+    };
+
+    const nextSessions = { ...(student.sessions || {}) };
+    const uniqueDays = Array.from(
+      new Set(
+        normalized
+          .filter(Boolean)
+          .map((value) => Number.parseInt(value, 10))
+          .filter((value) => Number.isFinite(value))
+      )
+    );
+
+    uniqueDays.forEach((day) => {
+      const dateKey = generateDateKey(year, month, day);
+      const prev = nextSessions[dateKey] || {};
+      nextSessions[dateKey] = { ...prev, taught: true };
+    });
+
+    await updateStudent(user.uid, student.id, {
+      overview: nextOverview,
+      overviewNotes: nextNotes,
+      sessions: nextSessions,
+    });
+
+    setOverviewDrafts((prev) => ({
+      ...prev,
+      [student.id]: {
+        ...(prev[student.id] || {}),
+        [monthKey]: normalized,
+      },
+    }));
   };
 
   const handleStartEditing = (student, e) => {
@@ -267,6 +405,16 @@ service cloud.firestore {
           students={students}
           selectedStudent={selectedStudent}
           onChangeStudent={changeStudent}
+          title={
+            activeTab === "overview"
+              ? `${MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`
+              : undefined
+          }
+          showStudentNav={activeTab !== "overview"}
+          showMonthNav={activeTab === "overview"}
+          monthLabel={`${MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`}
+          onPrevMonth={() => changeMonth(-1)}
+          onNextMonth={() => changeMonth(1)}
         />
       )}
 
@@ -332,6 +480,86 @@ service cloud.firestore {
                 <IoLogoGoogle className="w-5 h-5 mr-2" />
                 Sign in with Google
               </button>
+            </div>
+          ) : activeTab === "overview" ? (
+            <div className="space-y-6">
+              <div className="space-y-6">
+                {students.map((student, index) => {
+                  const values = getOverviewValues(student);
+                  const noteValue = getOverviewNote(student);
+                  const nameColor = nameColors[index % nameColors.length];
+
+                  return (
+                    <div key={student.id} className="card bg-base-100 shadow-sm">
+                      <div className="card-body p-5 space-y-1">
+                        <div className={`text-base font-semibold ${nameColor}`}>
+                          {student.name}
+                        </div>
+
+                        <div className="overflow-hidden rounded-2xl border border-base-200">
+                          <table className="w-full border-collapse text-center">
+                            <tbody>
+                              {Array.from({ length: 4 }, (_, row) => (
+                                <tr key={`${student.id}-row-${row}`}>
+                                  {Array.from({ length: 4 }, (_, col) => {
+                                    const index = row * 4 + col;
+                                    return (
+                                      <td
+                                        key={`${student.id}-${index}`}
+                                        className="border border-base-200 p-0"
+                                      >
+                                        <input
+                                          value={values[index]}
+                                          onChange={(e) =>
+                                            handleOverviewCellChange(
+                                              student.id,
+                                              index,
+                                              e.target.value
+                                            )
+                                          }
+                                          onBlur={() => handleOverviewCommit(student)}
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter") {
+                                              e.preventDefault();
+                                              handleOverviewCommit(student);
+                                            }
+                                          }}
+                                          inputMode="numeric"
+                                          placeholder=""
+                                          className="w-full h-10 text-center text-base font-semibold bg-transparent focus:outline-none"
+                                          aria-label={`Date entry ${index + 1} for ${student.name}`}
+                                        />
+                                      </td>
+                                    );
+                                  })}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={noteValue}
+                          onChange={(e) =>
+                            handleOverviewNoteChange(student.id, e.target.value)
+                          }
+                          onBlur={() => handleOverviewCommit(student)}
+                          placeholder="Note or reminder..."
+                          className="input input-bordered w-full focus-within:outline-none"
+                          aria-label={`Note for ${student.name}`}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {students.length === 0 && (
+                  <div className="text-sm opacity-60 text-center py-4">
+                    No students yet. Add one from the Students tab.
+                  </div>
+                )}
+              </div>
             </div>
           ) : activeTab === "students" ? (
             <div className="space-y-6">
