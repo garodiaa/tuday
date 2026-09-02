@@ -5,6 +5,7 @@ import {
   serverTimestamp,
   updateDoc,
   collection,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { getEnvOrDefault } from "../lib/env";
@@ -31,6 +32,7 @@ export async function addStudent(uid, name) {
     createdAt: serverTimestamp(),
     sessions: {},
     todo: "",
+    order: Date.now(),
   });
 }
 
@@ -42,4 +44,15 @@ export async function deleteStudent(uid, studentId) {
 export async function updateStudent(uid, studentId, patch) {
   if (!db) throw new Error("Firestore is not initialized.");
   return updateDoc(getStudentDocRef(uid, studentId), patch);
+}
+
+export async function reorderStudents(uid, orderedIds) {
+  if (!db) throw new Error("Firestore is not initialized.");
+  if (!orderedIds.length) return;
+
+  const batch = writeBatch(db);
+  orderedIds.forEach((id, index) => {
+    batch.update(getStudentDocRef(uid, id), { order: index });
+  });
+  return batch.commit();
 }

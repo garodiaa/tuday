@@ -10,6 +10,8 @@ import {
   IoClose,
   IoLogoGoogle,
   IoLogOutOutline,
+  IoEyeOutline,
+  IoEyeOffOutline,
 } from "react-icons/io5";
 import { CiEraser } from "react-icons/ci";
 import { LoadingScreen } from "../components/LoadingScreen";
@@ -18,10 +20,16 @@ import { BottomNav } from "../components/BottomNav";
 import { CalendarGrid } from "../components/CalendarGrid";
 import { NotesCard } from "../components/NotesCard";
 import { SessionModal } from "../components/SessionModal";
+import { SortableStudentList } from "../components/SortableStudentList";
 import { useAuth } from "../hooks/useAuth";
 import { useStudents } from "../hooks/useStudents";
 import { MONTHS, generateDateKey, getDaysInMonth } from "../lib/date";
-import { addStudent, deleteStudent, updateStudent } from "../services/students";
+import {
+  addStudent,
+  deleteStudent,
+  updateStudent,
+  reorderStudents,
+} from "../services/students";
 import logo from "../assets/logo.png";
 
 export default function DashboardPage() {
@@ -37,13 +45,24 @@ export default function DashboardPage() {
     loading: studentsLoading,
     error: studentsError,
     byId,
+    applyLocalOrder,
   } = useStudents(user);
 
   const [selectedStudentId, setSelectedStudentId] = useState(null);
+
+  const visibleStudents = useMemo(
+    () => students.filter((s) => !s.hidden),
+    [students]
+  );
+  const hiddenStudents = useMemo(
+    () => students.filter((s) => s.hidden),
+    [students]
+  );
+
   const activeStudentId =
-    selectedStudentId && byId.has(selectedStudentId)
+    selectedStudentId && visibleStudents.some((s) => s.id === selectedStudentId)
       ? selectedStudentId
-      : students[0]?.id || null;
+      : visibleStudents[0]?.id || null;
 
   const selectedStudent = useMemo(
     () => (activeStudentId ? byId.get(activeStudentId) : null),
@@ -83,6 +102,7 @@ export default function DashboardPage() {
     dateKey: "",
     taught: false,
     topic: "",
+    feePaid: false,
   });
 
   const selectStudent = (id) => {
@@ -116,12 +136,14 @@ export default function DashboardPage() {
     );
 
   const changeStudent = (delta) => {
-    if (!students.length) return;
-    const currentIndex = students.findIndex((s) => s.id === activeStudentId);
+    if (!visibleStudents.length) return;
+    const currentIndex = visibleStudents.findIndex(
+      (s) => s.id === activeStudentId
+    );
     let newIndex = currentIndex + delta;
-    if (newIndex < 0) newIndex = students.length - 1;
-    if (newIndex >= students.length) newIndex = 0;
-    selectStudent(students[newIndex].id);
+    if (newIndex < 0) newIndex = visibleStudents.length - 1;
+    if (newIndex >= visibleStudents.length) newIndex = 0;
+    selectStudent(visibleStudents[newIndex].id);
   };
 
   const handleAddStudent = async () => {
@@ -139,6 +161,27 @@ export default function DashboardPage() {
     if (activeStudentId === studentId) setSelectedStudentId(null);
   };
 
+  const handleHideStudent = async (studentId) => {
+    if (!user) return;
+    await updateStudent(user.uid, studentId, { hidden: true });
+    if (activeStudentId === studentId) setSelectedStudentId(null);
+  };
+
+  const handleUnhideStudent = async (studentId) => {
+    if (!user) return;
+    await updateStudent(user.uid, studentId, { hidden: false });
+  };
+
+  const handleReorder = (orderedVisibleIds) => {
+    const fullOrder = [...orderedVisibleIds, ...hiddenStudents.map((s) => s.id)];
+    applyLocalOrder(fullOrder);
+
+    if (!user) return;
+    reorderStudents(user.uid, fullOrder).catch((err) =>
+      console.error("Failed to save student order", err)
+    );
+  };
+
   const getMonthKey = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 
@@ -149,7 +192,7 @@ export default function DashboardPage() {
 
     const days = Object.entries(sessions)
       .filter(([key, session]) => {
-        const [y, m, d] = key.split("-").map(Number);
+        const [y, m] = key.split("-").map(Number);
         return y === year && m === month && session?.taught;
       })
       .map(([key]) => Number(key.split("-")[2]))
@@ -294,12 +337,14 @@ export default function DashboardPage() {
     const session = selectedStudent.sessions?.[dateKey] || {
       taught: false,
       topic: "",
+      feePaid: false,
     };
 
     setModalData({
       dateKey,
       taught: !!session.taught,
       topic: session.topic || "",
+      feePaid: !!session.feePaid,
     });
     setIsModalOpen(true);
   };
@@ -312,10 +357,15 @@ export default function DashboardPage() {
       [modalData.dateKey]: {
         taught: modalData.taught,
         topic: modalData.topic,
+        feePaid: modalData.feePaid,
       },
     };
 
-    if (!modalData.taught && !modalData.topic.trim()) {
+    if (
+      !modalData.taught &&
+      !modalData.topic.trim() &&
+      !modalData.feePaid
+    ) {
       delete updatedSessions[modalData.dateKey];
     }
 
@@ -403,7 +453,7 @@ service cloud.firestore {
     <div className="min-h-dvh bg-base-200 text-base-content flex flex-col overflow-hidden">
       {user && (
         <Header
-          students={students}
+          students={visibleStudents}
           selectedStudent={selectedStudent}
           onChangeStudent={changeStudent}
           title={
@@ -420,7 +470,10 @@ service cloud.firestore {
       )}
 
       <main className="flex-1 overflow-y-auto px-4 py-4 pb-28">
-        <div className="max-w-lg mx-auto w-full space-y-5">
+        <div
+          key={activeTab}
+          className="max-w-lg mx-auto w-full space-y-5 animate-fade-in-up"
+        >
           {activeTab === "profile" ? (
             <div className="card bg-base-100 shadow-sm">
               <div className="card-body p-6 text-center">
@@ -485,7 +538,7 @@ service cloud.firestore {
           ) : activeTab === "overview" ? (
             <div className="space-y-6">
               <div className="space-y-6">
-                {students.map((student, index) => {
+                {visibleStudents.map((student, index) => {
                   const values = getOverviewValues(student);
                   const noteValue = getOverviewNote(student);
                   const nameColor = nameColors[index % nameColors.length];
@@ -568,9 +621,9 @@ service cloud.firestore {
                   );
                 })}
 
-                {students.length === 0 && (
+                {visibleStudents.length === 0 && (
                   <div className="text-sm opacity-60 text-center py-4">
-                    No students yet. Add one from the Students tab.
+                    No active students yet. Add one from the Students tab.
                   </div>
                 )}
               </div>
@@ -608,88 +661,133 @@ service cloud.firestore {
               <div className="card bg-base-100 shadow-sm">
                 <div className="card-body p-5">
                   <h2 className="card-title text-lg mb-4">Your Students</h2>
-                  <div className="space-y-2">
-                    {students.map((s) => (
-                      <div
-                        key={s.id}
-                        className={`group flex items-center justify-between p-3 rounded-2xl cursor-pointer border border-base-200 ${
-                          activeStudentId === s.id
-                            ? "bg-base-200/60 text-primary"
-                            : "hover:bg-base-200/40"
-                        }`}
-                        onClick={() => !editingStudentId && selectStudent(s.id)}
-                      >
-                        {editingStudentId === s.id ? (
-                          <div
-                            className="flex items-center gap-2 w-full"
+                  <SortableStudentList
+                    students={visibleStudents}
+                    activeStudentId={activeStudentId}
+                    onSelect={(id) => !editingStudentId && selectStudent(id)}
+                    onReorder={handleReorder}
+                    emptyMessage="No students yet. Add one above!"
+                    renderItem={(s) =>
+                      editingStudentId === s.id ? (
+                        <div
+                          className="flex items-center gap-2 flex-1"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <input
+                            type="text"
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            className="input input-sm input-bordered w-full h-8 flex-1 focus-within:border-none"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleSaveEditing(e);
+                              if (e.key === "Escape") handleCancelEditing(e);
+                            }}
                             onClick={(e) => e.stopPropagation()}
-                          >
-                            <input
-                              type="text"
-                              value={editName}
-                              onChange={(e) => setEditName(e.target.value)}
-                              className="input input-sm input-bordered w-full h-8 flex-1 focus-within:border-none"
-                              autoFocus
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") handleSaveEditing(e);
-                                if (e.key === "Escape") handleCancelEditing(e);
-                              }}
-                              onClick={(e) => e.stopPropagation()}
-                            />
-                            <div className="flex gap-1 shrink-0">
-                              <button
-                                onClick={handleSaveEditing}
-                                className="btn btn-xs btn-circle btn-primary"
-                              >
-                                <IoCheckmark className="w-3 h-3" />
-                              </button>
-                              <button
-                                onClick={handleCancelEditing}
-                                className="btn btn-xs btn-circle btn-ghost"
-                              >
-                                <IoClose className="w-3 h-3" />
-                              </button>
-                            </div>
+                          />
+                          <div className="flex gap-1 shrink-0">
+                            <button
+                              onClick={handleSaveEditing}
+                              className="btn btn-xs btn-circle btn-primary"
+                            >
+                              <IoCheckmark className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={handleCancelEditing}
+                              className="btn btn-xs btn-circle btn-ghost"
+                            >
+                              <IoClose className="w-3 h-3" />
+                            </button>
                           </div>
-                        ) : (
-                          <>
-                            <span className="font-semibold truncate flex-1">
-                              {s.name}
-                            </span>
-                            <div className="flex gap-0.5 items-center">
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-circle btn-sm opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"
-                                aria-label="Edit student"
-                                onClick={(e) => handleStartEditing(s, e)}
-                              >
-                                <IoPencilOutline className="w-4 h-4" />
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-circle btn-sm opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"
-                                aria-label="Delete student"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteStudent(s.id);
-                                }}
-                              >
-                                <IoTrashOutline className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    ))}
-
-                    {students.length === 0 && (
-                      <div className="text-sm opacity-60 text-center py-4">
-                        No students yet. Add one above!
-                      </div>
-                    )}
-                  </div>
+                        </div>
+                      ) : (
+                        <>
+                          <span className="font-semibold truncate flex-1">
+                            {s.name}
+                          </span>
+                          <div className="flex gap-0.5 items-center">
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-circle btn-sm opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+                              aria-label="Edit student"
+                              onClick={(e) => handleStartEditing(s, e)}
+                            >
+                              <IoPencilOutline className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-circle btn-sm opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+                              aria-label="Hide student"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleHideStudent(s.id);
+                              }}
+                            >
+                              <IoEyeOffOutline className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-circle btn-sm opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity"
+                              aria-label="Delete student"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteStudent(s.id);
+                              }}
+                            >
+                              <IoTrashOutline className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </>
+                      )
+                    }
+                  />
                 </div>
               </div>
+
+              {hiddenStudents.length > 0 && (
+                <div className="card bg-base-100 shadow-sm">
+                  <div className="card-body p-5">
+                    <h2 className="card-title text-lg">Hidden Students</h2>
+                    <p className="text-xs opacity-60 mb-3">
+                      Hidden students stay off your dashboard, but their
+                      sessions and notes are kept safe.
+                    </p>
+                    <div className="space-y-2">
+                      {hiddenStudents.map((s) => (
+                        <div
+                          key={s.id}
+                          className="flex items-center justify-between p-3 rounded-2xl border border-base-200 bg-base-200/30"
+                        >
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <IoEyeOffOutline className="w-4 h-4 opacity-40 shrink-0" />
+                            <span className="font-semibold truncate opacity-70">
+                              {s.name}
+                            </span>
+                          </div>
+                          <div className="flex gap-0.5 items-center">
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-circle btn-sm"
+                              aria-label={`Show ${s.name}`}
+                              onClick={() => handleUnhideStudent(s.id)}
+                            >
+                              <IoEyeOutline className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-circle btn-sm"
+                              aria-label={`Delete ${s.name}`}
+                              onClick={() => handleDeleteStudent(s.id)}
+                            >
+                              <IoTrashOutline className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           ) : !selectedStudent ? (
             <div className="flex flex-col items-center justify-center py-20 text-center opacity-70">
@@ -712,53 +810,58 @@ service cloud.firestore {
             </div>
           ) : (
             <>
-              <div className="card bg-base-100 shadow-sm">
-                <div className="card-body p-5">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => changeMonth(-1)}
-                        className="btn btn-ghost btn-circle"
-                        aria-label="Previous month"
-                      >
-                        <IoChevronBack className="w-5 h-5" />
-                      </button>
-                      <div>
-                        <div className="text-xl font-black leading-none">
-                          {MONTHS[currentDate.getMonth()]}
+              <div
+                key={`${activeStudentId}-${currentDate.getFullYear()}-${currentDate.getMonth()}`}
+                className="space-y-5 animate-fade-in"
+              >
+                <div className="card bg-base-100 shadow-sm">
+                  <div className="card-body p-5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => changeMonth(-1)}
+                          className="btn btn-ghost btn-circle"
+                          aria-label="Previous month"
+                        >
+                          <IoChevronBack className="w-5 h-5" />
+                        </button>
+                        <div>
+                          <div className="text-xl font-black leading-none">
+                            {MONTHS[currentDate.getMonth()]}
+                          </div>
+                          <div className="text-xs font-bold opacity-60 mt-1 uppercase tracking-wider">
+                            {currentDate.getFullYear()}
+                          </div>
                         </div>
-                        <div className="text-xs font-bold opacity-60 mt-1 uppercase tracking-wider">
-                          {currentDate.getFullYear()}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => changeMonth(1)}
+                          className="btn btn-ghost btn-circle"
+                          aria-label="Next month"
+                        >
+                          <IoChevronForward className="w-5 h-5" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => changeMonth(1)}
-                        className="btn btn-ghost btn-circle"
-                        aria-label="Next month"
-                      >
-                        <IoChevronForward className="w-5 h-5" />
-                      </button>
-                    </div>
 
-                    <div className="text-right">
-                      <div className="text-4xl font-black text-primary leading-none">
-                        {monthlyStats.count}
-                      </div>
-                      <div className="text-[10px] font-bold opacity-60 uppercase tracking-wider mt-1">
-                        Days Taught
+                      <div className="text-right">
+                        <div className="text-4xl font-black text-primary leading-none">
+                          {monthlyStats.count}
+                        </div>
+                        <div className="text-[10px] font-bold opacity-60 uppercase tracking-wider mt-1">
+                          Days Taught
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <CalendarGrid
-                currentDate={currentDate}
-                selectedStudent={selectedStudent}
-                onDayClick={handleDayClick}
-              />
+                <CalendarGrid
+                  currentDate={currentDate}
+                  selectedStudent={selectedStudent}
+                  onDayClick={handleDayClick}
+                />
+              </div>
 
               <NotesCard
                 value={todoValue}
@@ -787,6 +890,9 @@ service cloud.firestore {
         onClose={() => setIsModalOpen(false)}
         onToggleTaught={() =>
           setModalData((prev) => ({ ...prev, taught: !prev.taught }))
+        }
+        onToggleFee={() =>
+          setModalData((prev) => ({ ...prev, feePaid: !prev.feePaid }))
         }
         onChangeTopic={(topic) => setModalData((prev) => ({ ...prev, topic }))}
         onSave={handleSaveSession}

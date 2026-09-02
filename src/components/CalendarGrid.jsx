@@ -1,3 +1,4 @@
+import { IoLogoUsd } from "react-icons/io5";
 import {
   generateDateKey,
   getDaysInMonth,
@@ -18,6 +19,7 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
     const dateKey = generateDateKey(year, month, day);
     const session = selectedStudent?.sessions?.[dateKey];
     const isTaught = !!session?.taught;
+    const isFeePaid = !!session?.feePaid;
     const hasTopic = (session?.topic || "").trim().length > 0;
     const isToday =
       new Date().toDateString() === new Date(year, month, day).toDateString();
@@ -28,7 +30,7 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
         type="button"
         onClick={() => onDayClick(day)}
         data-tip={hasTopic ? session.topic : undefined}
-        className={`aspect-square rounded-2xl flex flex-col items-center justify-center relative transition-all duration-150 border hover:ring-2 hover:ring-primary hover:ring-offset-2 focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none ${
+        className={`aspect-square rounded-2xl flex flex-col items-center justify-center relative transition-all duration-200 border hover:ring-2 hover:ring-primary hover:ring-offset-2 hover:scale-[1.04] focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none active:scale-95 ${
           hasTopic ? "tooltip tooltip-primary" : ""
         } ${
           isTaught
@@ -41,12 +43,23 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
         }`}
       >
         <span className="text-lg font-bold">{day}</span>
-        {hasTopic && (
-          <div
-            className={`w-1.5 h-1.5 rounded-full mt-1 ${
-              isTaught ? "bg-secondary-content" : "bg-primary"
-            }`}
-          />
+        {(isFeePaid || hasTopic) && (
+          <div className="flex items-center justify-center gap-0.5 mt-0.5 h-3.5">
+            {isFeePaid && (
+              <IoLogoUsd
+                className={`w-3.5 h-3.5 animate-pop-in ${
+                  isTaught ? "text-secondary-content" : "text-success"
+                }`}
+              />
+            )}
+            {hasTopic && (
+              <div
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isTaught ? "bg-secondary-content" : "bg-primary"
+                }`}
+              />
+            )}
+          </div>
         )}
       </button>
     );
