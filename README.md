@@ -29,14 +29,14 @@ When you teach several students, small details add up: which days you taught, wh
 
 ## Built with
 
-| Layer | Technology |
-| --- | --- |
-| Interface | React 19, React Router, React Icons |
-| Styling | Tailwind CSS 4, daisyUI 5 |
-| Authentication | Firebase Authentication with Google sign-in |
-| Data | Cloud Firestore |
-| Build and installation | Vite 7, vite-plugin-pwa |
-| Hosting configuration | Vercel |
+| Layer                  | Technology                                        |
+| ---------------------- | ------------------------------------------------- |
+| Interface              | React 19, React Router, React Icons               |
+| Styling                | Tailwind CSS 4, shadcn/ui, Radix UI, Lucide icons |
+| Authentication         | Firebase Authentication with Google sign-in       |
+| Data                   | Cloud Firestore                                   |
+| Build and installation | Vite 7, vite-plugin-pwa                           |
+| Hosting configuration  | Vercel                                            |
 
 ## Run locally
 
@@ -77,12 +77,13 @@ Restart the development server after changing `.env`.
 
 ## Commands
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Build the app, PWA manifest, and service worker into `dist/` |
-| `npm run preview` | Preview the production build locally |
-| `npm run lint` | Check the source with ESLint |
+| Command            | Purpose                                                              |
+| ------------------ | -------------------------------------------------------------------- |
+| `npm run dev`      | Start the development server                                         |
+| `npm run build`    | Build the app, PWA manifest, and service worker into `dist/`         |
+| `npm run preview`  | Preview the production build locally                                 |
+| `npm run lint`     | Check the source with ESLint                                         |
+| `npm run test:e2e` | Check desktop/mobile flows in Microsoft Edge with isolated test data |
 
 ## Data and project structure
 
@@ -115,6 +116,20 @@ vite.config.js   Build and PWA configuration
 The included [`vercel.json`](vercel.json) routes requests through the app entry point. Environment variables are included at build time, so redeploy after changing them.
 
 Once deployed over HTTPS, supported browsers can install Tuday through their **Install app** or **Add to Home Screen** option. The PWA includes browser, Apple touch, and Android maskable icons.
+
+## Troubleshooting sign-in after a domain change
+
+If Google sign-in reports `auth/unauthorized-domain`, add your new hostname in the Firebase project used by the deployment: **Authentication → Settings → Authorized domains → Add domain**. Enter only the hostname (for example, `your-app.vercel.app`), without `https://` or a path. Add each hostname used to access the app, including a `www` variant if applicable. Reload Tuday and sign in again after saving.
+
+Changing the Vercel domain alone does not require changing `VITE_FIREBASE_AUTH_DOMAIN`; keep the auth domain from your Firebase web app configuration. Updating Firebase's authorized-domain list does not require a Vercel rebuild.
+
+## Interface
+
+Tuday uses shadcn/ui components in `src/components/ui`, with grey, orange, black, and white design tokens in `src/index.css`. The desktop sidebar becomes bottom navigation on mobile. Light and dark mode preferences are saved on the device.
+
+`components.json` configures the component registry; add components with `npx shadcn@latest add <component>`. The `@/` alias points to `src/`.
+
+Browser tests use Playwright with Microsoft Edge installed locally. They intercept authentication and database modules, so tests do not read or modify a real Firebase account. Screenshots and failure traces are written to the ignored `test-results/` directory.
 
 ## Logo assets
 

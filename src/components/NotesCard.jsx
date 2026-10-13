@@ -1,45 +1,48 @@
-import { IoTrashOutline, IoDocumentTextOutline } from "react-icons/io5";
+import { NotebookPen, Save, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export function NotesCard({ value, dirty, onChange, onSave, onClear }) {
+export function NotesCard({ value, dirty, onChange, onSave, onClear, busy }) {
   return (
-    <div className="card bg-base-100 shadow-sm">
-      <div className="card-body p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-bold flex items-center gap-2">
-            <IoDocumentTextOutline className="w-4 h-4 text-primary" />
-            Notes
-          </h3>
-
-          <div className="flex gap-2">
-            {value && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm btn-circle"
-                aria-label="Clear notes"
-                onClick={onClear}
-              >
-                <IoTrashOutline className="w-4 h-4" />
-              </button>
-            )}
-
-            <button
-              type="button"
-              className={`btn btn-sm ${dirty ? "btn-primary" : "btn-disabled"}`}
-              onClick={onSave}
-              disabled={!dirty}
-            >
-              Save
-            </button>
-          </div>
-        </div>
-
-        <textarea
+    <Card className="gap-4 shadow-xs">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-sans text-sm">
+          <NotebookPen className="size-4 text-muted-foreground" />
+          Note
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Textarea
+          aria-label="Note"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Reminders..."
-          className="textarea textarea-ghost bg-base-200/30 w-full h-24 focus:bg-base-200/50 transition-colors"
+          placeholder="Homework to check, topics to revisit, things to remember…"
+          className="min-h-24 resize-y bg-muted/40 font-sans text-sm leading-relaxed shadow-none"
         />
-      </div>
-    </div>
+        <div className="flex items-center justify-between gap-2">
+          <span role="status" className="text-[10px] text-muted-foreground">
+            {dirty ? "Unsaved changes" : "All saved"}
+          </span>
+          <div className="flex gap-1">
+            {!!value && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Clear notes"
+                onClick={onClear}
+                disabled={busy}
+              >
+                <Trash2 />
+              </Button>
+            )}
+            <Button size="sm" disabled={!dirty || busy} onClick={onSave}>
+              <Save />
+              Save
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

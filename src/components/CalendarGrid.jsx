@@ -1,4 +1,5 @@
-import { IoLogoUsd } from "react-icons/io5";
+import { DollarSign } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   generateDateKey,
   getDaysInMonth,
@@ -8,76 +9,79 @@ import {
 export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
-  const daysInMonth = getDaysInMonth(year, month);
   const firstDay = getFirstDayOfMonth(year, month);
-
-  const cells = [];
-
-  for (let i = 0; i < firstDay; i++) cells.push(<div key={`empty-${i}`} />);
-
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateKey = generateDateKey(year, month, day);
-    const session = selectedStudent?.sessions?.[dateKey];
-    const isTaught = !!session?.taught;
-    const isFeePaid = !!session?.feePaid;
-    const hasTopic = (session?.topic || "").trim().length > 0;
-    const isToday =
-      new Date().toDateString() === new Date(year, month, day).toDateString();
-
-    cells.push(
-      <button
-        key={day}
-        type="button"
-        onClick={() => onDayClick(day)}
-        data-tip={hasTopic ? session.topic : undefined}
-        className={`aspect-square rounded-2xl flex flex-col items-center justify-center relative transition-all duration-200 border hover:ring-2 hover:ring-primary hover:ring-offset-2 hover:scale-[1.04] focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:outline-none active:scale-95 ${
-          hasTopic ? "tooltip tooltip-primary" : ""
-        } ${
-          isTaught
-            ? "bg-secondary text-secondary-content border-secondary/20 hover:bg-secondary/90"
-            : "bg-base-100 text-base-content border-base-200 hover:bg-base-200 hover:text-base-content"
-        } ${
-          isToday
-            ? "ring-2 ring-primary ring-offset-2 ring-offset-base-200"
-            : ""
-        }`}
-      >
-        <span className="text-lg font-bold">{day}</span>
-        {(isFeePaid || hasTopic) && (
-          <div className="flex items-center justify-center gap-0.5 mt-0.5 h-3.5">
-            {isFeePaid && (
-              <IoLogoUsd
-                className={`w-3.5 h-3.5 animate-pop-in ${
-                  isTaught ? "text-secondary-content" : "text-success"
-                }`}
-              />
-            )}
-            {hasTopic && (
-              <div
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isTaught ? "bg-secondary-content" : "bg-primary"
-                }`}
-              />
-            )}
-          </div>
-        )}
-      </button>
-    );
-  }
-
+  const daysInMonth = getDaysInMonth(year, month);
+  const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
   return (
-    <div>
-      <div className="grid grid-cols-7 gap-2 mb-2">
-        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+    <div className="calendar-enter">
+      <div className="mb-2 grid grid-cols-7">
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
           <div
-            key={d}
-            className="text-center text-[10px] font-bold opacity-60 uppercase tracking-wider"
+            key={day}
+            className="py-3 text-center text-[10px] font-medium uppercase tracking-wider text-muted-foreground"
           >
-            {d}
+            {day}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-2">{cells}</div>
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+        {Array.from({ length: totalCells }, (_, index) => {
+          const day = index - firstDay + 1;
+          if (day < 1 || day > daysInMonth)
+            return (
+              <div
+                key={index}
+                className="aspect-square rounded-lg bg-muted/25"
+              />
+            );
+          const dateKey = generateDateKey(year, month, day);
+          const session = selectedStudent?.sessions?.[dateKey];
+          const hasNotes = !!session?.topic?.trim();
+          const today =
+            new Date().toDateString() ===
+            new Date(year, month, day).toDateString();
+          const label = [
+            new Date(year, month, day).toLocaleDateString(undefined, {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+            }),
+            session?.taught && "taught",
+            session?.feePaid && "payment recorded",
+            hasNotes && "has notes",
+          ]
+            .filter(Boolean)
+            .join(", ");
+          return (
+            <button
+              key={index}
+              type="button"
+              aria-label={label}
+              aria-current={today ? "date" : undefined}
+              title={hasNotes ? session.topic : undefined}
+              onClick={() => onDayClick(day)}
+              className={cn(
+                "relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border border-transparent font-sans text-sm font-medium tabular-nums transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-base",
+                session?.taught
+                  ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                  : "bg-muted/55 hover:bg-muted",
+                today &&
+                  "ring-1 ring-foreground ring-offset-2 ring-offset-card",
+              )}
+            >
+              {session?.feePaid && (
+                <DollarSign aria-hidden="true" strokeWidth={1.5} className="pointer-events-none absolute left-1/2 top-1/2 size-[80%] -translate-x-1/2 -translate-y-1/2 opacity-20" />
+              )}
+              <span className="relative z-10">{day}</span>
+              <span className="absolute bottom-1 z-10 flex h-3 items-center gap-0.5 sm:bottom-2">
+                {hasNotes && (
+                  <span className="size-1 rounded-full bg-current" />
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

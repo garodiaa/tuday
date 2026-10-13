@@ -1,15 +1,33 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import DashboardPage from "../pages/DashboardPage";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Brand } from "@/components/Brand";
 
 function NotFound() {
   return (
-    <div className="min-h-dvh grid place-items-center bg-base-200 p-6">
-      <div className="card bg-base-100 border border-base-200 max-w-sm w-full">
-        <div className="card-body">
-          <h2 className="card-title">Not found</h2>
-          <p className="text-sm opacity-70">This page does not exist.</p>
-        </div>
-      </div>
+    <div className="min-h-dvh grid place-items-center bg-background p-6">
+      <Card className="max-w-sm w-full">
+        <CardHeader>
+          <Brand />
+          <CardTitle className="mt-6 text-2xl">A little off course.</CardTitle>
+          <CardDescription>
+            This page doesn’t exist. Your workspace is just a click away.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild>
+            <Link to="/">Back to Tuday</Link>
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }

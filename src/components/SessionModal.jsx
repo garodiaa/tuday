@@ -1,13 +1,16 @@
-import { useEffect, useState } from "react";
+import { CalendarCheck2, Save, Wallet } from "lucide-react";
+import { useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
-  IoCheckmark,
-  IoCashOutline,
-  IoDocumentTextOutline,
-  IoClose,
-} from "react-icons/io5";
-import { safeFormatDate, safeGetDay } from "../lib/date";
-
-const CLOSE_ANIMATION_MS = 200;
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export function SessionModal({
   open,
@@ -17,134 +20,119 @@ export function SessionModal({
   onToggleFee,
   onChangeTopic,
   onSave,
+  busy,
+  error,
 }) {
-  const [prevOpen, setPrevOpen] = useState(open);
-  const [closing, setClosing] = useState(false);
-
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-    setClosing(!open);
-  }
-
-  useEffect(() => {
-    if (!closing) return;
-    const timer = setTimeout(() => setClosing(false), CLOSE_ANIMATION_MS);
-    return () => clearTimeout(timer);
-  }, [closing]);
-
-  if ((!open && !closing) || !data?.dateKey) return null;
-
+  const returnFocus = useRef(null);
+  const date = data.dateKey ? new Date(`${data.dateKey}T12:00:00`) : null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-      <button
-        type="button"
-        className={`absolute inset-0 bg-black/60 ${
-          closing ? "animate-fade-out" : "animate-fade-in"
-        }`}
-        aria-label="Close modal"
-        onClick={onClose}
-      />
-
-      <div
-        className={`relative bg-base-100 w-full max-w-md sm:rounded-2xl rounded-t-3xl shadow-2xl p-6 ${
-          closing ? "animate-fade-out-down" : "animate-fade-in-up"
-        }`}
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !busy) onClose();
+      }}
+    >
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto bg-card sm:max-w-md"
+        showCloseButton={!busy}
+        onOpenAutoFocus={() => {
+          returnFocus.current = document.activeElement;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocus.current?.focus();
+        }}
       >
-        <div className="w-12 h-1.5 bg-base-200 rounded-full mx-auto mb-6 sm:hidden" />
-
-        <div className="flex justify-between items-start mb-6">
-          <div>
-            <div className="text-4xl font-black">{safeGetDay(data.dateKey)}</div>
-            <div className="text-sm font-semibold opacity-60 uppercase">
-              {safeFormatDate(data.dateKey)}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn btn-ghost btn-circle"
+        <DialogHeader>
+          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
+            Your teaching log
+          </p>
+          <DialogTitle className="font-sans text-2xl tracking-tight">
+            {date?.toLocaleDateString(undefined, {
+              month: "long",
+              day: "numeric",
+            }) || "Class entry"}
+          </DialogTitle>
+          <DialogDescription className="font-sans">
+            {date?.toLocaleDateString(undefined, {
+              weekday: "long",
+              year: "numeric",
+            })}{" "}
+            · A few details to remember the day.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="my-2 space-y-3">
+          <label
+            htmlFor="session-taught"
+            className="flex cursor-pointer items-center gap-3 rounded-xl border p-4"
           >
-            <IoClose className="w-5 h-5" />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={onToggleTaught}
-          className={`w-full py-4 px-6 rounded-2xl flex items-center justify-between border-2 transition-all duration-200 mb-3 ${
-            data.taught
-              ? "bg-secondary/10 border-secondary"
-              : "bg-base-100 border-base-200"
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div
-              className={`p-2 rounded-full transition-colors duration-200 ${
-                data.taught
-                  ? "bg-secondary text-secondary-content"
-                  : "bg-base-200"
-              }`}
-            >
-              <IoCheckmark className="w-5 h-5" />
-            </div>
-            <div className="text-left">
-              <div className="font-bold text-lg">Taught</div>
-              <div className="text-xs opacity-70">Mark attendance</div>
-            </div>
-          </div>
-          {data.taught && <span className="font-bold text-secondary">ON</span>}
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleFee}
-          className={`w-full py-4 px-6 rounded-2xl flex items-center justify-between border-2 transition-all duration-200 mb-6 ${
-            data.feePaid
-              ? "bg-success/10 border-success"
-              : "bg-base-100 border-base-200"
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div
-              className={`p-2 rounded-full transition-colors duration-200 ${
-                data.feePaid ? "bg-success text-success-content" : "bg-base-200"
-              }`}
-            >
-              <IoCashOutline className="w-5 h-5" />
-            </div>
-            <div className="text-left">
-              <div className="font-bold text-lg">Fees</div>
-              <div className="text-xs opacity-70">Mark salary given</div>
-            </div>
-          </div>
-          {data.feePaid && (
-            <span className="font-bold text-success flex items-center gap-1">
-              <IoCashOutline className="w-4 h-4" />
-              PAID
+            <span className="rounded-lg bg-primary/10 p-2 text-primary">
+              <CalendarCheck2 className="size-5" />
             </span>
-          )}
-        </button>
-
-        <div className="relative mb-6">
-          <IoDocumentTextOutline className="absolute top-3 left-4 w-5 h-5 opacity-50" />
-          <textarea
+            <span className="flex-1">
+              <span className="block text-sm font-semibold">Class taught</span>
+              <span className="text-xs text-muted-foreground">
+                Count this as a teaching day
+              </span>
+            </span>
+            <Switch
+              id="session-taught"
+              checked={data.taught}
+              onCheckedChange={onToggleTaught}
+              disabled={busy}
+            />
+          </label>
+          <label
+            htmlFor="session-fee"
+            className="flex cursor-pointer items-center gap-3 rounded-xl border p-4"
+          >
+            <span className="rounded-lg bg-muted p-2">
+              <Wallet className="size-5" />
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-semibold">
+                Payment received
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Record tuition paid on this date
+              </span>
+            </span>
+            <Switch
+              id="session-fee"
+              checked={data.feePaid}
+              onCheckedChange={onToggleFee}
+              disabled={busy}
+            />
+          </label>
+        </div>
+        <div className="space-y-2">
+          <label htmlFor="session-notes" className="text-sm font-medium">
+            Class notes
+          </label>
+          <Textarea
+            id="session-notes"
             value={data.topic}
             onChange={(e) => onChangeTopic(e.target.value)}
-            placeholder="Taught or Notes..."
-            className="textarea textarea-bordered w-full h-32 pl-12 py-3 focus:outline-none"
+            placeholder="What did you cover? Any homework for next time?"
+            className="min-h-32"
+            disabled={busy}
           />
         </div>
-
-        <button
-          type="button"
-          onClick={onSave}
-          className="btn btn-primary btn-block btn-lg"
-        >
-          Save Entry
-        </button>
-
-        <div className="h-6 sm:hidden" />
-      </div>
-    </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <DialogFooter className="mt-3">
+          <Button variant="outline" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button className="font-sans" onClick={onSave} disabled={busy}>
+            <Save />
+            {busy ? "Saving…" : "Save entry"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

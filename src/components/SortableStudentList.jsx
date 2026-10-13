@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { IoReorderTwo } from "react-icons/io5";
+import { GripVertical } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const ROW_GLIDE =
@@ -33,7 +34,12 @@ export function SortableStudentList({
     }
     setRowStep(measured);
 
-    dragRef.current = { id, fromIndex, startY: event.clientY };
+    dragRef.current = {
+      id,
+      fromIndex,
+      overIndex: fromIndex,
+      startY: event.clientY,
+    };
     setDrag({ id, fromIndex, overIndex: fromIndex, y: 0 });
   };
 
@@ -46,7 +52,7 @@ export function SortableStudentList({
     const overIndex = clamp(
       info.fromIndex + Math.round(y / step),
       0,
-      students.length - 1
+      students.length - 1,
     );
 
     const next = { ...info, y, overIndex };
@@ -104,12 +110,12 @@ export function SortableStudentList({
           <div
             key={student.id}
             onClick={() => onSelect(student.id)}
-            className={`group flex items-center gap-0.5 p-3 rounded-2xl cursor-pointer border border-base-200 ${
+            className={`group flex min-w-0 items-center gap-2 p-2 rounded-xl cursor-pointer border ${
               isDragging
-                ? "bg-base-100 text-primary shadow-lg"
+                ? "bg-card text-primary shadow-lg"
                 : activeStudentId === student.id
-                  ? "bg-base-200/60 text-primary"
-                  : "hover:bg-base-200/40"
+                  ? "bg-primary/5 border-primary/20"
+                  : "hover:bg-muted/50"
             }`}
             style={
               isDragging
@@ -127,16 +133,33 @@ export function SortableStudentList({
                   : { transition: ROW_GLIDE }
             }
           >
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
               aria-label={`Reorder ${student.name}`}
-              className="btn btn-ghost btn-xs btn-circle shrink-0 -ml-1 cursor-grab active:cursor-grabbing touch-none select-none text-base-content/30 group-hover:text-base-content/70 hover:text-base-content transition-colors"
+              className="shrink-0 cursor-grab active:cursor-grabbing touch-none select-none text-muted-foreground"
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowUp" && event.key !== "ArrowDown")
+                  return;
+                event.preventDefault();
+                event.stopPropagation();
+                const target = clamp(
+                  index + (event.key === "ArrowUp" ? -1 : 1),
+                  0,
+                  students.length - 1,
+                );
+                if (target === index) return;
+                const ids = students.map((item) => item.id);
+                [ids[index], ids[target]] = [ids[target], ids[index]];
+                onReorder(ids);
+              }}
               onPointerDown={(e) => startDrag(e, student.id, index)}
               onContextMenu={(e) => e.preventDefault()}
               onClick={(e) => e.stopPropagation()}
             >
-              <IoReorderTwo className="w-5 h-5" />
-            </button>
+              <GripVertical className="size-4" />
+            </Button>
             {renderItem(student)}
           </div>
         );
