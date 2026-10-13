@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select";
 import { CalendarGrid } from "./CalendarGrid";
 import { NotesCard } from "./NotesCard";
-import { EmptyStudents, MonthNavigation } from "./Workspace";
+import { EmptyStudents } from "./Workspace";
 
 export function CalendarPanel({
   student,
@@ -21,6 +21,7 @@ export function CalendarPanel({
   onSelect,
   onChangeStudent,
   onChangeMonth,
+  onToday,
   onDayClick,
   onAdd,
   notes,
@@ -50,7 +51,7 @@ export function CalendarPanel({
           <Select value={student?.id || ""} onValueChange={onSelect}>
             <SelectTrigger
               aria-label="Select student"
-              className="h-11 min-w-0 w-52 justify-center border-0 bg-transparent font-sans text-lg font-semibold shadow-none dark:bg-transparent [&>span]:truncate [&>svg]:hidden"
+              className="h-12 min-w-0 w-56 justify-center border-0 bg-transparent font-sans text-[22px] font-semibold shadow-none dark:bg-transparent [&>span]:truncate [&>svg]:hidden"
             >
               <SelectValue placeholder="Select student" />
             </SelectTrigger>
@@ -77,14 +78,48 @@ export function CalendarPanel({
         <EmptyStudents onAdd={onAdd} />
       ) : (
         <div className="space-y-4">
-          <Card className="gap-0 overflow-hidden py-0 shadow-xs">
-            <div className="flex items-center justify-center border-b px-3 py-3">
-              <MonthNavigation
-                label={monthLabel}
-                onChange={onChangeMonth}
-                className="w-full justify-between border-0 p-0 shadow-none"
-              />
+          <Card className="py-0 shadow-xs">
+            <div
+              className="flex items-center justify-between gap-2 px-3 py-5 sm:px-5"
+              aria-label={monthLabel}
+            >
+              <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Previous month"
+                  onClick={() => onChangeMonth(-1)}
+                >
+                  <ChevronLeft />
+                </Button>
+                <div className="min-w-0 font-sans">
+                  <h2 className="font-sans text-[22px] font-bold leading-tight tracking-tight max-[360px]:text-xl sm:text-2xl">
+                    {currentDate.toLocaleDateString("en", { month: "long" })}
+                  </h2>
+                  <p className="mt-1 font-sans text-base font-medium tabular-nums text-muted-foreground">
+                    {currentDate.getFullYear()}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Next month"
+                  onClick={() => onChangeMonth(1)}
+                >
+                  <ChevronRight />
+                </Button>
+              </div>
+              <div className="min-w-20 shrink-0 border-l pl-3 text-right sm:pl-5">
+                <p className="font-sans text-[40px] font-bold leading-none tabular-nums text-primary">
+                  {count}
+                </p>
+                <p className="mt-2 font-sans text-[11px] font-medium text-muted-foreground">
+                  Days taught
+                </p>
+              </div>
             </div>
+          </Card>
+          <Card className="gap-0 overflow-hidden py-0 shadow-xs">
             <CardContent className="p-3 sm:p-5">
               <CalendarGrid
                 key={`${student.id}-${currentDate.getFullYear()}-${currentDate.getMonth()}`}
@@ -108,12 +143,12 @@ export function CalendarPanel({
                   Note
                 </span>
               </div>
-              <p className="shrink-0 font-sans text-xs">
-                <span className="font-sans font-bold tabular-nums text-primary">
-                  {count}
-                </span>{" "}
-                <span className="text-muted-foreground">days taught</span>
-              </p>
+              {(currentDate.getMonth() !== new Date().getMonth() ||
+                currentDate.getFullYear() !== new Date().getFullYear()) && (
+                <Button variant="ghost" size="sm" className="h-8 px-2 font-sans text-xs" onClick={onToday}>
+                  Today
+                </Button>
+              )}
             </div>
           </Card>
           <NotesCard

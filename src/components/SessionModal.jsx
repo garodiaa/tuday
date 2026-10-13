@@ -44,9 +44,6 @@ export function SessionModal({
         }}
       >
         <DialogHeader>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
-            Your teaching log
-          </p>
           <DialogTitle className="font-sans text-2xl tracking-tight">
             {date?.toLocaleDateString(undefined, {
               month: "long",
@@ -57,8 +54,7 @@ export function SessionModal({
             {date?.toLocaleDateString(undefined, {
               weekday: "long",
               year: "numeric",
-            })}{" "}
-            · A few details to remember the day.
+            })}
           </DialogDescription>
         </DialogHeader>
         <div className="my-2 space-y-3">
@@ -71,9 +67,6 @@ export function SessionModal({
             </span>
             <span className="flex-1">
               <span className="block text-sm font-semibold">Class taught</span>
-              <span className="text-xs text-muted-foreground">
-                Count this as a teaching day
-              </span>
             </span>
             <Switch
               id="session-taught"
@@ -93,9 +86,6 @@ export function SessionModal({
               <span className="block text-sm font-semibold">
                 Payment received
               </span>
-              <span className="text-xs text-muted-foreground">
-                Record tuition paid on this date
-              </span>
             </span>
             <Switch
               id="session-fee"
@@ -113,7 +103,7 @@ export function SessionModal({
             id="session-notes"
             value={data.topic}
             onChange={(e) => onChangeTopic(e.target.value)}
-            placeholder="What did you cover? Any homework for next time?"
+            placeholder="Add a note…"
             className="min-h-32"
             disabled={busy}
           />
@@ -127,7 +117,7 @@ export function SessionModal({
           <Button variant="outline" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button className="font-sans" onClick={onSave} disabled={busy}>
+          <Button className="font-brand" onClick={onSave} disabled={busy}>
             <Save />
             {busy ? "Saving…" : "Save entry"}
           </Button>

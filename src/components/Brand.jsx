@@ -11,7 +11,7 @@ export function Brand({ className }) {
         height="36"
         className="size-9 object-contain"
       />
-      <span className="font-brand text-2xl font-semibold tracking-normal">
+      <span className="translate-y-0.5 font-brand text-2xl font-semibold leading-none tracking-normal">
         tuday<span className="text-primary">.</span>
       </span>
     </div>

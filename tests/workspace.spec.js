@@ -368,6 +368,23 @@ test("mobile screens fit without horizontal scrolling", async ({
   ).toBeTruthy();
 });
 
+test("today shortcut and home-screen installation help", async ({ page }) => {
+  await setup(page);
+  const currentMonth = new Date().toLocaleDateString("en", { month: "long" });
+  await page.getByRole("button", { name: "Previous month", exact: true }).click();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(page.getByRole("heading", { name: currentMonth, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveCount(0);
+  await nav(page).getByRole("button", { name: "Profile", exact: true }).click();
+  await expect(page.getByText("2.2", { exact: true })).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Add to Home Screen" }).click();
+  await expect(page.getByText(/Open Tuday in Safari/)).toBeVisible();
+  await page.goto("/not-a-page");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await page.getByRole("link", { name: "Back to Tuday" }).click();
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+});
+
 test("welcome, empty, unauthorized-domain, loading, and not-found states", async ({
   page,
 }, testInfo) => {
@@ -378,6 +395,14 @@ test("welcome, empty, unauthorized-domain, loading, and not-found states", async
   await screenshot(page, testInfo, "welcome-desktop.png");
   await page.setViewportSize({ width: 390, height: 844 });
   await screenshot(page, testInfo, "welcome-mobile.png");
+  const installCard = page.getByRole("region", { name: "Add Tuday to your Home Screen" });
+  const preview = page.locator(".welcome-preview");
+  const previewBounds = await preview.boundingBox();
+  const installBounds = await installCard.boundingBox();
+  expect(installBounds.y).toBeGreaterThan(previewBounds.y + previewBounds.height);
+  await installCard.scrollIntoViewIfNeeded();
+  await expect(installCard.getByRole("heading", { name: "Add to Home Screen" })).toBeVisible();
+  await screenshot(page, testInfo, "welcome-install-mobile.png");
   await page.goto("/not-a-page");
   await expect(page.getByRole("link", { name: "Back to Tuday" })).toBeVisible();
   await page.unrouteAll();

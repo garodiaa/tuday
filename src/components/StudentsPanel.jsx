@@ -218,7 +218,7 @@ export function StudentsPanel({
                 </label>
                 <Input
                   id="new-student"
-                  placeholder="e.g. Alex Morgan"
+                  placeholder="e.g. Jojo Junior"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   autoComplete="off"

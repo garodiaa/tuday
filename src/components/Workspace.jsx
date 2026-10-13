@@ -167,7 +167,7 @@ export function Workspace({
         <main
           id="main-content"
           className={cn(
-            "mx-auto px-3 py-4 pb-24 sm:px-6 lg:px-10 lg:py-7 lg:pb-12",
+            "workspace-content mx-auto px-3 py-4 pb-24 sm:px-6 lg:px-10 lg:py-7 lg:pb-12",
             activeTab === "calendar" ? "max-w-2xl" : "max-w-7xl",
           )}
         >
@@ -187,12 +187,21 @@ export function Workspace({
               onClick={() => onChangeTab(id)}
               aria-current={activeTab === id ? "page" : undefined}
               className={cn(
-                "flex flex-col items-center justify-center gap-1.5 text-[10px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                "relative flex flex-col items-center justify-center gap-1.5 text-[10px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                 activeTab === id ? "text-primary" : "text-muted-foreground",
               )}
             >
               <Icon className="size-5" />
               <span>{label}</span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute bottom-1 h-0.5 w-8 rounded-full bg-primary transition-[opacity,transform] duration-200",
+                  activeTab === id
+                    ? "scale-x-100 opacity-100"
+                    : "scale-x-50 opacity-0",
+                )}
+              />
             </button>
           ))}
         </div>

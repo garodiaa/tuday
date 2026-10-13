@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
 import DashboardPage from "../pages/DashboardPage";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,13 @@ import {
 import { Brand } from "@/components/Brand";
 
 function NotFound() {
+  useEffect(() => {
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex";
+    document.head.appendChild(robots);
+    return () => robots.remove();
+  }, []);
   return (
     <div className="min-h-dvh grid place-items-center bg-background p-6">
       <Card className="max-w-sm w-full">

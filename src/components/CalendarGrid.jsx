@@ -31,7 +31,7 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
             return (
               <div
                 key={index}
-                className="aspect-square rounded-lg bg-muted/25"
+                className="aspect-square rounded-xl bg-muted/25"
               />
             );
           const dateKey = generateDateKey(year, month, day);
@@ -61,7 +61,7 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
               title={hasNotes ? session.topic : undefined}
               onClick={() => onDayClick(day)}
               className={cn(
-                "relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border border-transparent font-sans text-sm font-medium tabular-nums transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-base",
+                "relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-xl border border-transparent font-sans text-sm font-medium tabular-nums transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-base",
                 session?.taught
                   ? "bg-primary text-primary-foreground hover:bg-primary/90"
                   : "bg-muted/55 hover:bg-muted",
@@ -70,7 +70,11 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
               )}
             >
               {session?.feePaid && (
-                <DollarSign aria-hidden="true" strokeWidth={1.5} className="pointer-events-none absolute left-1/2 top-1/2 size-[80%] -translate-x-1/2 -translate-y-1/2 opacity-20" />
+                <DollarSign
+                  aria-hidden="true"
+                  strokeWidth={1.5}
+                  className="pointer-events-none absolute left-1/2 top-1/2 size-[80%] -translate-x-1/2 -translate-y-1/2 opacity-20"
+                />
               )}
               <span className="relative z-10">{day}</span>
               <span className="absolute bottom-1 z-10 flex h-3 items-center gap-0.5 sm:bottom-2">

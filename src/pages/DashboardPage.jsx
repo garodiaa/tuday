@@ -483,6 +483,7 @@ export default function DashboardPage() {
           onSelect={selectStudent}
           onChangeStudent={changeStudent}
           onChangeMonth={changeMonth}
+          onToday={() => setCurrentDate(new Date())}
           onDayClick={(day) => {
             setActionError("");
             handleDayClick(day);

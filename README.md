@@ -143,4 +143,20 @@ After replacing the source artwork, regenerate the assets from the project root 
 
 ## Feedback and contributions
 
+To receive feedback through Google Forms, create and publish a form with a feedback field, then set `VITE_FEEDBACK_URL` to its respondent link in your local `.env` and Vercel environment variables. Restart the dev server or redeploy after changing it. Without a link, **Feedback** stays visible as a disabled placeholder.
+
+The profile displays `appVersion` from `package.json` (currently `2.2`), independently of the npm package version.
+
+## Search visibility
+
+The public address is https://tudayy.vercel.app/. Set `VITE_SITE_URL` if the production domain changes, then rebuild. The build generates a canonical URL, Open Graph and Twitter sharing metadata, WebApplication structured data, `robots.txt`, and `sitemap.xml`. The initial HTML contains public product information before JavaScript loads; student records remain behind sign-in and are never included in the sitemap or initial HTML.
+
+After deployment, verify ownership of the site in [Google Search Console](https://search.google.com/search-console), submit `https://tudayy.vercel.app/sitemap.xml`, and request indexing of the homepage. Indexing and ranking are controlled by Google and are not guaranteed. Make sure Vercel deployment protection is disabled for the public production site.
+
+## iPhone and iPad installation
+
+Open Tuday in Safari, choose **Share → Add to Home Screen**, enable **Open as Web App** if shown, and tap **Add**. Installation help is also available on the welcome and profile screens. The app includes a 180px Apple touch icon, a standalone manifest with a stable app ID/start URL, safe-area spacing, and touch-friendly form text sizing.
+
+Before a release, test on a real iPhone: install over HTTPS, open from the icon, sign in with Google, save a class and note, close and reopen, and check portrait/landscape layouts and the keyboard. An internet connection is needed for authentication and syncing. Desktop mobile emulation does not verify iOS installation or Google sign-in inside the installed app.
+
 Report bugs or suggest improvements through [GitHub Issues](https://github.com/garodiaa/tuday/issues). For a bug report, include the steps to reproduce it, the expected behavior, and your browser or device. Before opening a pull request, run `npm run lint` and `npm run build`.
