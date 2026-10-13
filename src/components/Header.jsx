@@ -74,8 +74,8 @@ export function Header({
                 ) : (
                   <img
                     src={logo}
-                    alt="EdLog"
-                    className="h-8 w-auto object-contain rounded-lg"
+                    alt="Tuday"
+                    className="h-8 w-8 object-contain"
                   />
                 )}
               </div>

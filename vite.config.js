@@ -8,11 +8,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.png", "apple-touch-icon.png", "masked-icon.svg"],
+      includeAssets: ["favicon.png", "apple-touch-icon.png"],
       manifest: {
-        name: "EdLog",
-        short_name: "EdLog",
-        description: "Student Session Tracker",
+        name: "Tuday",
+        short_name: "Tuday",
+        description: "A daily workspace for private tutors. Make Every Teaching Day Count.",
         theme_color: "#ffffff",
         background_color: "#ffffff",
         display: "standalone",
@@ -26,6 +26,12 @@ export default defineConfig({
             src: "pwa-512x512.png",
             sizes: "512x512",
             type: "image/png",
+          },
+          {
+            src: "pwa-maskable-512x512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
           },
         ],
       },

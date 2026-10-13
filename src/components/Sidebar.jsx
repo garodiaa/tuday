@@ -1,4 +1,5 @@
-import { IoCalendarOutline, IoAdd, IoTrashOutline } from "react-icons/io5";
+import { IoAdd, IoTrashOutline } from "react-icons/io5";
+import logo from "../assets/logo.png";
 
 export function Sidebar({
   open,
@@ -25,8 +26,8 @@ export function Sidebar({
       <div className="absolute inset-y-0 left-0 w-4/5 max-w-xs bg-base-100 shadow-2xl">
         <div className="p-6 bg-base-200/50 border-b border-base-200">
           <h2 className="text-xl font-black flex items-center gap-2">
-            <IoCalendarOutline className="w-6 h-6 text-primary" />
-            EdLog
+            <img src={logo} alt="" className="w-8 h-8 object-contain" />
+            Tuday
           </h2>
         </div>
 

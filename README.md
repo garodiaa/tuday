@@ -1,88 +1,131 @@
-# EdLog
+<p align="center">
+  <img src="public/newlogo.png" alt="Tuday logo" width="144" />
+</p>
 
-Mobile-first tutor/student session tracker built with:
+<h1 align="center">Tuday</h1>
 
-- React + Vite
-- TailwindCSS + DaisyUI
-- Firebase Auth (Google sign-in) + Firestore
-- React Router (PWA-ready)
+<p align="center"><strong>Make Every Teaching Day Count.</strong></p>
 
-## Features
+Tuday is a mobile-first workspace for private tutors to track classes, record tuition payments, and keep student notes in one place. Its name brings together **Tutor + Today**: a simple way to stay on top of everyday teaching.
 
-- **Calendar** — tap any date to open the session editor:
-  - Mark the day as **Taught** and add a topic/note (shows as a green day + dot)
-  - **Fees** button to mark salary given — a dollar icon appears on that date
-  - Monthly "Days Taught" counter
-- **Overview** — per-student 4×4 date grid for the month, plus a monthly note
-- **Students** — manage your student list:
-  - Add, rename, and delete students
-  - **Drag the handle** to reorder students in any sequence you like
-  - **Hide/unhide** inactive students: hidden students disappear from the
-    dashboard and overview (their data stays safe) and can be restored anytime
-    from the Hidden Students section
-- **Notes** — a private reminders/todo note per student
-- Dark mode toggle, smooth animations, and an installable PWA
+When you teach several students, small details add up: which days you taught, what you covered, whether a payment arrived, and what to prepare next. Tuday keeps those records alongside each student's calendar, so you can pick up where the last class ended.
 
-## Data model
+## What you can do
 
-Each student is a Firestore document with:
+- **Track teaching days.** Mark completed classes on a monthly calendar and see how many days you taught each student.
+- **Keep daily class notes.** Record topics covered, homework, or observations on a specific date.
+- **Record payment dates.** Mark tuition received on the calendar. Payment tracking currently records a paid flag per date; it does not calculate balances or generate invoices.
+- **Manage your students.** Add, rename, reorder, hide, restore, or delete students. Hiding a student preserves their sessions and notes.
+- **Review the month.** See students together in a compact overview with editable date grids and monthly notes.
+- **Keep student-specific reminders.** Save freeform notes and to-do text for each student.
+- **Use it across devices.** Sign in with Google to access your Firestore-backed records, switch between light and dark themes, and install Tuday as a PWA on supported browsers.
 
-| Field           | Purpose                                            |
-| --------------- | -------------------------------------------------- |
-| `name`          | Display name                                       |
-| `order`         | Custom sort position (drag to reorder)             |
-| `hidden`        | `true` when archived/hidden from the dashboard     |
-| `sessions`      | Map of `YYYY-MM-DD` → `{ taught, topic, feePaid }` |
-| `todo`          | Notes/reminders text                               |
-| `overview`      | Per-month date-grid values                         |
-| `overviewNotes` | Per-month note text                                |
+## A typical teaching day
 
-## Setup
+1. Sign in with Google and add your students.
+2. Select a student and tap a date on their calendar.
+3. Mark the class as taught, add a note, and record payment if received.
+4. Use the overview to review the month and the notes area to prepare for the next class.
 
-1. Create a local env file:
-   - Copy `.env.example` → `.env`
-   - Fill in your Firebase Web App config values
+## Built with
 
-2. Install & run:
-   - `npm install`
-   - `npm run dev`
+| Layer | Technology |
+| --- | --- |
+| Interface | React 19, React Router, React Icons |
+| Styling | Tailwind CSS 4, daisyUI 5 |
+| Authentication | Firebase Authentication with Google sign-in |
+| Data | Cloud Firestore |
+| Build and installation | Vite 7, vite-plugin-pwa |
+| Hosting configuration | Vercel |
 
-## Scripts
+## Run locally
 
-- `npm run dev` — start the dev server
-- `npm run build` — production build (also generates the service worker)
-- `npm run preview` — preview the production build
-- `npm run lint` — run ESLint
+Use Node.js **22.12+** and npm, plus a Firebase project with a registered web app.
 
-## Firebase / Firestore
-
-The app reads config from Vite env vars (`VITE_*`).
-
-Firestore data is stored under:
-
-- Default: `users/{uid}/students`
-- You can change this by setting `VITE_FIRESTORE_BASE_PATH` (see `.env.example`).
-
-Enable **Google** as a sign-in provider in Firebase Console → Authentication.
-
-### Firestore Security Rules
-
-If you see "Missing or insufficient permissions", publish rules like this (for the default path):
-
-```txt
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid}/students/{studentId} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
+```sh
+git clone https://github.com/garodiaa/tuday.git
+cd tuday
+npm ci
 ```
 
-## Deploy (Vercel)
+Copy `.env.example` to `.env` in the project root and fill in the Firebase web app configuration from your Firebase project settings:
 
-- Import the GitHub repo into Vercel
-- Add the same `VITE_FIREBASE_*` env vars in Vercel Project Settings → Environment Variables
-- Build command: `npm run build`
-- Output directory: `dist`
+```dotenv
+VITE_FIREBASE_API_KEY=your-api-key
+VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your-project-id
+VITE_FIREBASE_STORAGE_BUCKET=your-storage-bucket
+VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
+VITE_FIREBASE_APP_ID=your-app-id
+VITE_FIRESTORE_BASE_PATH=users
+```
+
+In the Firebase console:
+
+1. Enable **Authentication → Sign-in method → Google**.
+2. Add `localhost` and your deployed hostname to Authentication's authorized domains as needed.
+3. Create a Cloud Firestore database.
+4. Publish the rules in [`firestore.rules`](firestore.rules) through the Firestore Rules editor. These rules restrict each user's records to their authenticated user ID.
+
+Start the development server and open the URL printed by Vite:
+
+```sh
+npm run dev
+```
+
+Restart the development server after changing `.env`.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build the app, PWA manifest, and service worker into `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Check the source with ESLint |
+
+## Data and project structure
+
+By default, student documents live at `users/{uid}/students/{studentId}`. Each document holds the student's name and display order, visibility state, dated session records (`taught`, `topic`, `feePaid`), freeform to-do text, and monthly overview data.
+
+`VITE_FIRESTORE_BASE_PATH` can change the collection prefix. If you change it, update the Firestore rules to match; the included rules cover the default `users/{uid}/…` structure.
+
+```text
+public/          Logo source, browser icons, and installable-app icons
+scripts/         Logo asset generation
+src/
+  assets/        Optimized in-app logo
+  components/    Calendar, navigation, notes, and session controls
+  hooks/         Authentication and live student data
+  lib/           Firebase initialization, environment, and date helpers
+  pages/         Main teaching dashboard
+  routes/        App routing
+  services/      Student data operations
+firestore.rules  Per-user database access rules
+vite.config.js   Build and PWA configuration
+```
+
+## Deploy to Vercel
+
+1. Import [garodiaa/tuday](https://github.com/garodiaa/tuday) into Vercel.
+2. Set the same environment variables used in `.env` for the deployment environment.
+3. Use `npm run build` as the build command and `dist` as the output directory.
+4. Add the deployed hostname to Firebase Authentication's authorized domains and publish the Firestore rules to the configured Firebase project.
+
+The included [`vercel.json`](vercel.json) routes requests through the app entry point. Environment variables are included at build time, so redeploy after changing them.
+
+Once deployed over HTTPS, supported browsers can install Tuday through their **Install app** or **Add to Home Screen** option. The PWA includes browser, Apple touch, and Android maskable icons.
+
+## Logo assets
+
+[`public/newlogo.png`](public/newlogo.png) is the source artwork. The app uses an optimized copy, with separate exports for the favicon, Apple touch icon, and PWA icons.
+
+After replacing the source artwork, regenerate the assets from the project root in Windows PowerShell:
+
+```powershell
+./scripts/generate-logo-assets.ps1
+```
+
+## Feedback and contributions
+
+Report bugs or suggest improvements through [GitHub Issues](https://github.com/garodiaa/tuday/issues). For a bug report, include the steps to reproduce it, the expected behavior, and your browser or device. Before opening a pull request, run `npm run lint` and `npm run build`.

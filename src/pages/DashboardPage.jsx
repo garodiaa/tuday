@@ -525,8 +525,8 @@ service cloud.firestore {
             </div>
           ) : !user ? (
             <div className="flex flex-col items-center justify-center py-20 text-center opacity-70">
-              <img src={logo} alt="EdLog" className="w-24 h-24 object-contain mb-6 rounded-2xl" />
-              <h2 className="text-2xl font-black opacity-90">Welcome</h2>
+              <img src={logo} alt="Tuday" className="w-24 h-24 object-contain mb-6" />
+              <h2 className="text-2xl font-black opacity-90">Welcome to Tuday</h2>
               <p className="mt-2 text-sm mb-8">
                 Please sign in to access your dashboard.
               </p>
