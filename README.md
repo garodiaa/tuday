@@ -6,19 +6,44 @@
 
 <p align="center"><strong>Make Every Teaching Day Count.</strong></p>
 
+<p align="center">
+  <a href="package.json"><img src="https://img.shields.io/badge/version-2.2-FF5900?style=flat-square" alt="App version 2.2" /></a>
+  <a href="https://tudayy.vercel.app/"><img src="https://img.shields.io/badge/Open_Tuday-FF5900?style=flat-square&amp;logo=vercel&amp;logoColor=white" alt="Open Tuday" /></a>
+  <img src="https://img.shields.io/badge/PWA-installable-202020?style=flat-square&amp;logo=pwa&amp;logoColor=white" alt="Installable PWA" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-202020?style=flat-square&amp;logo=react&amp;logoColor=61DAFB" alt="React 19" />
+  <img src="https://img.shields.io/badge/Vite-7-202020?style=flat-square&amp;logo=vite&amp;logoColor=646CFF" alt="Vite 7" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4-202020?style=flat-square&amp;logo=tailwindcss&amp;logoColor=06B6D4" alt="Tailwind CSS 4" />
+  <img src="https://img.shields.io/badge/shadcn%2Fui-202020?style=flat-square&amp;logo=shadcnui&amp;logoColor=white" alt="shadcn/ui" />
+  <img src="https://img.shields.io/badge/Firebase-12-202020?style=flat-square&amp;logo=firebase&amp;logoColor=DD2C00" alt="Firebase 12" />
+</p>
+
+<p align="center">
+  <a href="https://tudayy.vercel.app/">Live app</a> ·
+  <a href="#run-locally">Local setup</a> ·
+  <a href="#install-on-your-phone">Install on your phone</a> ·
+  <a href="https://github.com/garodiaa/tuday/issues">Report an issue</a>
+</p>
+
 Tuday is a mobile-first workspace for private tutors to track classes, record tuition payments, and keep student notes in one place. Its name brings together **Tutor + Today**: a simple way to stay on top of everyday teaching.
 
 When you teach several students, small details add up: which days you taught, what you covered, whether a payment arrived, and what to prepare next. Tuday keeps those records alongside each student's calendar, so you can pick up where the last class ended.
 
 ## What you can do
 
-- **Track teaching days.** Mark completed classes on a monthly calendar and see how many days you taught each student.
+- **Open straight to the calendar.** Switch students, browse months with fixed-position arrows, or jump back to today.
+- **Track teaching days.** Mark completed classes and see how many days you taught each student. A small **৳ badge** marks payment received; a separate dot marks a class note.
 - **Keep daily class notes.** Record topics covered, homework, or observations on a specific date.
 - **Record payment dates.** Mark tuition received on the calendar. Payment tracking currently records a paid flag per date; it does not calculate balances or generate invoices.
 - **Manage your students.** Add, rename, reorder, hide, restore, or delete students. Hiding a student preserves their sessions and notes.
 - **Review the month.** See students together in a compact overview with editable date grids and monthly notes.
 - **Keep student-specific reminders.** Save freeform notes and to-do text for each student.
 - **Use it across devices.** Sign in with Google to access your Firestore-backed records, switch between light and dark themes, and install Tuday as a PWA on supported browsers.
+- **Protect unfinished work.** Keep note drafts while switching students or tabs, and confirm before discarding class edits or signing out with unsaved changes.
+- **See connection and save status.** A compact header indicator shows online, offline, saving, saved, unsaved, and failed states beside the theme toggle.
+- **Get started with guidance.** The public homepage explains the features, includes a shadcn FAQ accordion, and provides step-by-step installation instructions.
 
 ## A typical teaching day
 
@@ -37,6 +62,9 @@ When you teach several students, small details add up: which days you taught, wh
 | Data                   | Cloud Firestore                                   |
 | Build and installation | Vite 7, vite-plugin-pwa                           |
 | Hosting configuration  | Vercel                                            |
+| Quality checks         | ESLint, Playwright, production service-worker checks |
+
+The app displays **version 2.2**, defined by `appVersion` in [`package.json`](package.json). This is separate from the npm package version. Update the version badge above when changing `appVersion`.
 
 ## Run locally
 
@@ -58,6 +86,9 @@ VITE_FIREBASE_STORAGE_BUCKET=your-storage-bucket
 VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
 VITE_FIREBASE_APP_ID=your-app-id
 VITE_FIRESTORE_BASE_PATH=users
+VITE_SITE_URL=https://tudayy.vercel.app
+# Optional: add a Google Form respondent link when ready.
+VITE_FEEDBACK_URL=
 ```
 
 In the Firebase console:
@@ -84,6 +115,17 @@ Restart the development server after changing `.env`.
 | `npm run preview`  | Preview the production build locally                                 |
 | `npm run lint`     | Check the source with ESLint                                         |
 | `npm run test:e2e` | Check desktop/mobile flows in Microsoft Edge with isolated test data |
+| `npm run test:pwa` | Build and verify sitemap/robots routing with an active service worker, plus offline app-shell loading |
+
+Browser tests require Microsoft Edge. They mock authentication and database boundaries, so they do not read or write a real Firebase account. The PWA check runs against a local production preview. Screenshots and traces are written to the ignored `test-results/` directory.
+
+## Saving, drafts, and privacy
+
+Student note drafts stay in memory while switching students or tabs. Closing an edited class entry or signing out with unsaved drafts asks for confirmation. Reloading or closing a tab with edits requests the browser’s unsaved-changes warning. Drafts are not durable backups and can be lost if the browser or operating system closes the app without a warning.
+
+An internet connection is needed for Google sign-in and syncing records. Saves started while offline are blocked; an in-flight save can wait for reconnection. Loading the installed app’s interface offline does not mean its records have synced.
+
+Firebase Authentication handles Google sign-in, and Cloud Firestore stores teaching records under the signed-in account. The browser retains the sign-in session and theme preference. Google Analytics is configured in [`index.html`](index.html); no custom analytics events containing student names or lesson notes are implemented.
 
 ## Data and project structure
 
@@ -93,15 +135,16 @@ By default, student documents live at `users/{uid}/students/{studentId}`. Each d
 
 ```text
 public/          Logo source, browser icons, and installable-app icons
-scripts/         Logo asset generation
+scripts/         Logo asset generation and production PWA checks
 src/
   assets/        Optimized in-app logo
-  components/    Calendar, navigation, notes, and session controls
-  hooks/         Authentication and live student data
-  lib/           Firebase initialization, environment, and date helpers
+  components/    Calendar, homepage, profile, notes, and shadcn UI components
+  hooks/         Authentication, connection status, and live student data
+  lib/           Firebase, environment, date helpers, and shared homepage copy
   pages/         Main teaching dashboard
   routes/        App routing
   services/      Student data operations
+tests/           Workspace, draft protection, and authentication browser tests
 firestore.rules  Per-user database access rules
 vite.config.js   Build and PWA configuration
 ```
@@ -125,11 +168,9 @@ Changing the Vercel domain alone does not require changing `VITE_FIREBASE_AUTH_D
 
 ## Interface
 
-Tuday uses shadcn/ui components in `src/components/ui`, with grey, orange, black, and white design tokens in `src/index.css`. The desktop sidebar becomes bottom navigation on mobile. Light and dark mode preferences are saved on the device.
+Tuday uses shadcn/ui components in `src/components/ui`, with grey, black, white, and **#FF5900** orange design tokens in `src/index.css`. **Bitcount Prop Single** provides the dotted brand type; **DM Sans** keeps dates, student names, notes, and other reading text clear. The desktop sidebar becomes bottom navigation on mobile, with a persistent underline for the active section.
 
 `components.json` configures the component registry; add components with `npx shadcn@latest add <component>`. The `@/` alias points to `src/`.
-
-Browser tests use Playwright with Microsoft Edge installed locally. They intercept authentication and database modules, so tests do not read or modify a real Firebase account. Screenshots and failure traces are written to the ignored `test-results/` directory.
 
 ## Logo assets
 
@@ -145,7 +186,9 @@ After replacing the source artwork, regenerate the assets from the project root 
 
 To receive feedback through Google Forms, create and publish a form with a feedback field, then set `VITE_FEEDBACK_URL` to its respondent link in your local `.env` and Vercel environment variables. Restart the dev server or redeploy after changing it. Without a link, **Feedback** stays visible as a disabled placeholder.
 
-The profile displays `appVersion` from `package.json` (currently `2.2`), independently of the npm package version.
+Report bugs or suggest improvements through [GitHub Issues](https://github.com/garodiaa/tuday/issues). Include the steps to reproduce the issue, expected behavior, and your browser or device. Before opening a pull request, run `npm run lint` and `npm run build`, plus relevant browser tests. Run `npm run test:pwa` for service-worker or installation changes.
+
+Developed by [@garodiaa](https://github.com/garodiaa).
 
 ## Search visibility
 
@@ -155,14 +198,24 @@ The public address is https://tudayy.vercel.app/. Set `VITE_SITE_URL` if the pro
 
 After deployment, verify ownership of the site in [Google Search Console](https://search.google.com/search-console), submit `https://tudayy.vercel.app/sitemap.xml`, and request indexing of the homepage. Indexing and ranking are controlled by Google and are not guaranteed. Make sure Vercel deployment protection is disabled for the public production site.
 
-## iPhone and iPad installation
+## Install on your phone
+
+**iPhone or iPad**
+
+1. Open Tuday in Safari.
+2. Tap **Share → Add to Home Screen**.
+3. Enable **Open as Web App** if shown, then tap **Add**.
+
+**Android**
+
+1. Open Tuday in Chrome.
+2. Open the three-dot menu.
+3. Choose **Install app** or **Add to Home screen**, then confirm.
+
+Installation help is also available on the welcome and profile screens. Tuday includes an Apple touch icon, Android maskable icons, a standalone manifest, and safe-area spacing for phones.
+
+### Sign-in recovery
 
 Sign-in uses Firebase's Google popup flow. Blocked or cancelled popups show a retryable message on the welcome screen; a pending popup times out after 45 seconds. Authentication and initial record loading show recovery errors after 15 seconds instead of keeping the launch animation running indefinitely. Installed apps also offer a browser link if sign-in fails. Test Google authentication on a real installed iPhone app after deployment; automated tests mock the provider. Redirect sign-in is not enabled because Safari requires additional hosting/auth-domain configuration for that flow.
 
-Student note drafts are kept separately in memory while switching students or tabs. Closing an edited class entry or signing out with unsaved drafts asks for confirmation. Reloading or closing a tab with edits requests the browser's unsaved-changes warning; drafts are not durable offline backups. Connection and save indicators show offline, saving, unsaved, failed, and saved states. Saves started while offline are blocked; a save already in flight can wait for reconnection.
-
-Open Tuday in Safari, choose **Share → Add to Home Screen**, enable **Open as Web App** if shown, and tap **Add**. Installation help is also available on the welcome and profile screens. The app includes a 180px Apple touch icon, a standalone manifest with a stable app ID/start URL, safe-area spacing, and touch-friendly form text sizing.
-
 Before a release, test on a real iPhone: install over HTTPS, open from the icon, sign in with Google, save a class and note, close and reopen, and check portrait/landscape layouts and the keyboard. An internet connection is needed for authentication and syncing. Desktop mobile emulation does not verify iOS installation or Google sign-in inside the installed app.
-
-Report bugs or suggest improvements through [GitHub Issues](https://github.com/garodiaa/tuday/issues). For a bug report, include the steps to reproduce it, the expected behavior, and your browser or device. Before opening a pull request, run `npm run lint` and `npm run build`.
