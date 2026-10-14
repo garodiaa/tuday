@@ -9,6 +9,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "test:e2e": "playwright test",
+    "test:pwa": "npm run build && node scripts/check-pwa.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

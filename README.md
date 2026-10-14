@@ -149,6 +149,8 @@ The profile displays `appVersion` from `package.json` (currently `2.2`), indepen
 
 ## Search visibility
 
+The service worker excludes `/sitemap.xml` and `/robots.txt` from its app-shell fallback so opening these URLs displays the actual documents. Run `npm run test:pwa` to verify this with an active production service worker and check that the app shell still opens offline. After deploying a service-worker update, reopen the homepage online to let the browser install it before retrying the sitemap.
+
 The public address is https://tudayy.vercel.app/. Set `VITE_SITE_URL` if the production domain changes, then rebuild. The build generates a canonical URL, Open Graph and Twitter sharing metadata, WebApplication structured data, `robots.txt`, and `sitemap.xml`. The initial HTML contains public product information before JavaScript loads; student records remain behind sign-in and are never included in the sitemap or initial HTML.
 
 After deployment, verify ownership of the site in [Google Search Console](https://search.google.com/search-console), submit `https://tudayy.vercel.app/sitemap.xml`, and request indexing of the homepage. Indexing and ranking are controlled by Google and are not guaranteed. Make sure Vercel deployment protection is disabled for the public production site.

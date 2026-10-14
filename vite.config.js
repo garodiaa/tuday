@@ -56,6 +56,10 @@ export default defineConfig(({ mode }) => {
     },
     VitePWA({
       registerType: "autoUpdate",
+      workbox: {
+        // These are public documents, not React routes. Serve them from the network.
+        navigateFallbackDenylist: [/^\/sitemap\.xml(?:\?|$)/, /^\/robots\.txt(?:\?|$)/],
+      },
       includeAssets: ["favicon.png", "apple-touch-icon.png"],
       manifest: {
         id: "/",
