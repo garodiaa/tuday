@@ -31,6 +31,10 @@ Tuday is a mobile-first workspace for private tutors to track classes, record tu
 
 When you teach several students, small details add up: which days you taught, what you covered, whether a payment arrived, and what to prepare next. Tuday keeps those records alongside each student's calendar, so you can pick up where the last class ended.
 
+## At a glance
+
+Built for independent tutors teaching online or in person. Sign in with Google, add a student, and record your first class—on your phone or computer.
+
 ## What you can do
 
 - **Open straight to the calendar.** Switch students, browse months with fixed-position arrows, or jump back to today.
