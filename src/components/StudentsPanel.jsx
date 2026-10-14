@@ -200,9 +200,6 @@ export function StudentsPanel({
               <Plus className="size-5" />
             </div>
             <CardTitle>Add a student</CardTitle>
-            <CardDescription>
-              Give their next chapter a place to start.
-            </CardDescription>
           </CardHeader>
           <CardContent>
             <form
