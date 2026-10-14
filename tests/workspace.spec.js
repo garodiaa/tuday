@@ -4,10 +4,10 @@ import { test, expect } from "@playwright/test";
 // These modules are intercepted by Playwright and never included in the shipped app.
 async function setup(
   page,
-  { signedIn = true, empty = false, error = null, loading = false } = {},
+  { signedIn = true, empty = false, error = null, loading = false, photoURL = null, providerData = [] } = {},
 ) {
   await page.addInitScript(
-    ({ signedIn, empty, error, loading }) => {
+    ({ signedIn, empty, error, loading, photoURL, providerData }) => {
       const date = new Date();
       const month = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
       window.__testUser = signedIn
@@ -15,6 +15,8 @@ async function setup(
             uid: "test-tutor",
             displayName: "Jordan Taylor",
             email: "jordan@example.test",
+            photoURL,
+            providerData,
           }
         : null;
       window.__testError = error;
@@ -54,7 +56,7 @@ async function setup(
             },
           ];
     },
-    { signedIn, empty, error, loading },
+    { signedIn, empty, error, loading, photoURL, providerData },
   );
   await page.route("**/src/hooks/useAuth.js*", async (route) => {
     const response = await route.fetch();
@@ -83,7 +85,7 @@ async function setup(
     export const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
     function emit(students) { window.__testStudents = students; listeners.forEach(fn => fn()); }
     export async function addStudent(uid, name) { const id = 'new-student'; emit([...snapshot(), { id, name, sessions: {}, todo: '' }]); return { id }; }
-    export async function updateStudent(uid, id, patch) { if (window.__failNextSave) { window.__failNextSave = false; throw new Error('Test save failed. Please try again.'); } emit(snapshot().map(s => s.id === id ? {...s, ...patch} : s)); }
+    export async function updateStudent(uid, id, patch) { if (window.__failNextSave) { window.__failNextSave = false; throw new Error('Test save failed. Please try again.'); } if (window.__holdSave) await new Promise(resolve => { window.__finishSave = resolve; }); emit(snapshot().map(s => s.id === id ? {...s, ...patch} : s)); }
     export async function deleteStudent(uid, id) { emit(snapshot().filter(s => s.id !== id)); }
     export async function reorderStudents(uid, ids) { emit(ids.map(id => snapshot().find(s => s.id === id))); }
   `,
@@ -316,6 +318,25 @@ test("student add, rename, reorder, hide, restore, and confirmed delete", async 
   ).not.toBeVisible();
 });
 
+test("profile photos load without a referrer and fall back to the Google provider", async ({ page }) => {
+  const photo = "https://photos.example.test/google.png";
+  await page.route(photo, async (route) => {
+    expect(route.request().headers().referer).toBeUndefined();
+    await route.fulfill({ path: "public/favicon.png", contentType: "image/png" });
+  });
+  await page.route("https://photos.example.test/broken.png", (route) => route.fulfill({ status: 404, body: "Missing photo" }));
+  await setup(page, {
+    photoURL: "https://photos.example.test/broken.png",
+    providerData: [{ providerId: "google.com", photoURL: photo }],
+  });
+  await nav(page).getByRole("button", { name: "Profile", exact: true }).click();
+  const image = page.locator("main").getByRole("img", { name: "Jordan Taylor", exact: true });
+  await expect(image).toBeVisible();
+  await expect(image).toHaveAttribute("src", photo);
+  expect(await image.evaluate((element) => element.complete && element.naturalWidth > 0)).toBeTruthy();
+  await expect(image).toHaveAttribute("referrerpolicy", "no-referrer");
+});
+
 test("dark mode stays synchronized and persists; sign-out and sign-in work", async ({
   page,
 }, testInfo) => {
@@ -368,6 +389,91 @@ test("mobile screens fit without horizontal scrolling", async ({
   ).toBeTruthy();
 });
 
+test("note drafts survive student changes, failed saves, and offline mode", async ({ page }) => {
+  await setup(page);
+  const note = page.getByLabel("Note", { exact: true });
+  await note.fill("Alex draft");
+  await page.getByRole("button", { name: "Next student", exact: true }).click();
+  await note.fill("Sam draft");
+  await page.getByRole("button", { name: "Previous student", exact: true }).click();
+  await expect(note).toHaveValue("Alex draft");
+  await page.evaluate(() => { window.__failNextSave = true; });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(note).toHaveValue("Alex draft");
+  await expect(page.getByRole("status")).toHaveText("Not saved · try again");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+    window.dispatchEvent(new Event("offline"));
+  });
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await expect(page.getByRole("status")).toHaveText("Offline · reconnect to save");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    window.dispatchEvent(new Event("online"));
+    window.__holdSave = true;
+  });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saving…");
+  await note.fill("Newer Alex draft");
+  await page.evaluate(() => { window.__holdSave = false; window.__finishSave(); });
+  await expect(page.getByRole("status")).toHaveText("Unsaved changes");
+  await expect(note).toHaveValue("Newer Alex draft");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("All saved");
+  await page.getByRole("button", { name: "Next student", exact: true }).click();
+  await expect(note).toHaveValue("Sam draft");
+  await nav(page).getByRole("button", { name: "Profile", exact: true }).click();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Sign out without saving?");
+  await page.getByRole("button", { name: "Stay here", exact: true }).click();
+  await nav(page).getByRole("button", { name: "Calendar", exact: true }).click();
+  await expect(note).toHaveValue("Sam draft");
+  const warning = page.waitForEvent("dialog");
+  const reload = page.reload({ timeout: 3000 }).catch(() => null);
+  const dialog = await warning;
+  expect(dialog.type()).toBe("beforeunload");
+  await dialog.dismiss();
+  await reload;
+  await expect(note).toHaveValue("Sam draft");
+});
+
+test("class entry asks before discarding edits", async ({ page }) => {
+  await setup(page);
+  const date = new Date();
+  const label = new Date(date.getFullYear(), date.getMonth(), 1).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+  await page.getByRole("button", { name: label, exact: true }).click();
+  await page.getByLabel("Class notes", { exact: true }).fill("Keep this draft");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("button", { name: "Keep editing", exact: true }).click();
+  await expect(page.getByLabel("Class notes", { exact: true })).toHaveValue("Keep this draft");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "Discard changes", exact: true }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await page.getByRole("button", { name: label, exact: true }).click();
+  await expect(page.getByLabel("Class notes", { exact: true })).toHaveValue("");
+});
+
+test("calendar month arrows stay fixed throughout the year", async ({ page }) => {
+  await setup(page);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const previous = page.getByRole("button", { name: "Previous month", exact: true });
+    const next = page.getByRole("button", { name: "Next month", exact: true });
+    const original = await Promise.all([previous.boundingBox(), next.boundingBox()]);
+    for (let month = 0; month < 12; month++) {
+      await next.click();
+      for (const [index, button] of [previous, next].entries()) {
+        const bounds = await button.boundingBox();
+        expect(bounds.x).toBeCloseTo(original[index].x, 1);
+        expect(bounds.y).toBeCloseTo(original[index].y, 1);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    }
+  }
+});
+
 test("today shortcut and home-screen installation help", async ({ page }) => {
   await setup(page);
   const currentMonth = new Date().toLocaleDateString("en", { month: "long" });
@@ -383,6 +489,22 @@ test("today shortcut and home-screen installation help", async ({ page }) => {
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
   await page.getByRole("link", { name: "Back to Tuday" }).click();
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+});
+
+test("homepage FAQ supports keyboard interaction and mobile layout", async ({ page }, testInfo) => {
+  await setup(page, { signedIn: false });
+  await page.getByRole("navigation", { name: "Homepage navigation" }).getByRole("link", { name: "FAQ", exact: true }).click();
+  const question = page.getByRole("button", { name: "Does Tuday collect tuition payments?" });
+  await question.focus();
+  await page.keyboard.press("Enter");
+  await expect(question).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText(/It does not transfer money/)).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(question).toHaveAttribute("aria-expanded", "false");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await question.click();
+  await screenshot(page, testInfo, "homepage-faq-mobile.png");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
 test("welcome, empty, unauthorized-domain, loading, and not-found states", async ({

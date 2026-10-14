@@ -157,6 +157,10 @@ After deployment, verify ownership of the site in [Google Search Console](https:
 
 ## iPhone and iPad installation
 
+Sign-in uses Firebase's Google popup flow. Blocked or cancelled popups show a retryable message on the welcome screen; a pending popup times out after 45 seconds. Authentication and initial record loading show recovery errors after 15 seconds instead of keeping the launch animation running indefinitely. Installed apps also offer a browser link if sign-in fails. Test Google authentication on a real installed iPhone app after deployment; automated tests mock the provider. Redirect sign-in is not enabled because Safari requires additional hosting/auth-domain configuration for that flow.
+
+Student note drafts are kept separately in memory while switching students or tabs. Closing an edited class entry or signing out with unsaved drafts asks for confirmation. Reloading or closing a tab with edits requests the browser's unsaved-changes warning; drafts are not durable offline backups. Connection and save indicators show offline, saving, unsaved, failed, and saved states. Saves started while offline are blocked; a save already in flight can wait for reconnection.
+
 Open Tuday in Safari, choose **Share → Add to Home Screen**, enable **Open as Web App** if shown, and tap **Add**. Installation help is also available on the welcome and profile screens. The app includes a 180px Apple touch icon, a standalone manifest with a stable app ID/start URL, safe-area spacing, and touch-friendly form text sizing.
 
 Before a release, test on a real iPhone: install over HTTPS, open from the icon, sign in with Google, save a class and note, close and reopen, and check portrait/landscape layouts and the keyboard. An internet connection is needed for authentication and syncing. Desktop mobile emulation does not verify iOS installation or Google sign-in inside the installed app.

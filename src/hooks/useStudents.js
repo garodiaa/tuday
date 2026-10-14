@@ -26,52 +26,56 @@ function sortStudents(list) {
 }
 
 export function useStudents(user) {
-  const [students, setStudents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [snapshotState, setSnapshotState] = useState({ uid: null, students: [], loading: true, error: null });
+  const { students, loading, error } = snapshotState;
 
   useEffect(() => {
     if (!user || !db) return;
     const q = query(getStudentsCollectionRef(user.uid));
+    const timer = setTimeout(() => {
+      setSnapshotState({ uid: user.uid, students: [], loading: false, error: new Error("Your records are taking too long to load. Check your connection and reload to retry.") });
+    }, 15000);
 
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        setStudents(sortStudents(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))));
-        setLoading(false);
+        clearTimeout(timer);
+        setSnapshotState({ uid: user.uid, students: sortStudents(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))), loading: false, error: null });
       },
       (err) => {
-        setError(err);
-        setLoading(false);
+        clearTimeout(timer);
+        setSnapshotState({ uid: user.uid, students: [], error: err, loading: false });
       }
     );
 
-    return () => unsubscribe();
+    return () => { clearTimeout(timer); unsubscribe(); };
   }, [user]);
 
   // Optimistic reorder so the list doesn't flash back while Firestore syncs.
   const applyLocalOrder = (orderedIds) => {
-    setStudents((prev) => {
-      const map = new Map(prev.map((s) => [s.id, s]));
+    setSnapshotState((prev) => {
+      if (prev.uid !== user?.uid) return prev;
+      const map = new Map(prev.students.map((s) => [s.id, s]));
       const arranged = orderedIds.map((id) => map.get(id)).filter(Boolean);
-      const rest = prev.filter((s) => !orderedIds.includes(s.id));
-      return [...arranged, ...rest];
+      const rest = prev.students.filter((s) => !orderedIds.includes(s.id));
+      return { ...prev, students: [...arranged, ...rest] };
     });
   };
 
   const byId = useMemo(() => {
     const map = new Map();
-    for (const student of students) map.set(student.id, student);
+    if (snapshotState.uid === user?.uid) for (const student of students) map.set(student.id, student);
     return map;
-  }, [students]);
+  }, [students, snapshotState.uid, user?.uid]);
 
-  const effectiveStudents = user && db ? students : [];
-  const effectiveLoading = user && db ? loading : false;
+  const matchingUser = snapshotState.uid === user?.uid;
+  const effectiveStudents = user && db && matchingUser ? students : [];
+  const effectiveLoading = user && db ? !matchingUser || loading : false;
 
   return {
     students: effectiveStudents,
     loading: effectiveLoading,
-    error,
+    error: matchingUser ? error : null,
     byId,
     applyLocalOrder,
   };

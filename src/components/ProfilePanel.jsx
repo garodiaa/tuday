@@ -1,4 +1,4 @@
-import { ArrowUpRight, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, LogOut, ShieldCheck, Users, Palette } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -6,10 +6,11 @@ import { UserAvatar } from "./Workspace";
 import { ThemeToggle } from "./ThemeToggle";
 import { appVersion } from "../../package.json";
 import { InstallHelp } from "./InstallHelp";
+import { SyncStatus } from "./SyncStatus";
 
 const feedbackUrl = import.meta.env.VITE_FEEDBACK_URL?.trim();
 
-export function ProfilePanel({ user, onLogout, busy }) {
+export function ProfilePanel({ user, onLogout, busy, online, syncBusy, dirty, saveError, saved, studentCount = 0 }) {
   return (
     <div className="max-w-2xl space-y-5">
       <div className="mb-6">
@@ -21,12 +22,12 @@ export function ProfilePanel({ user, onLogout, busy }) {
         </h1>
       </div>
 
-      <Card className="py-0 shadow-none">
+      <Card className="overflow-hidden py-0 shadow-none">
         <CardContent className="p-5">
           <div className="flex items-center gap-3">
-            <UserAvatar user={user} className="size-12" />
+            <UserAvatar user={user} className="size-14 ring-4 ring-primary/10" />
             <div className="min-w-0">
-              <h2 className="truncate font-sans text-base font-semibold">
+              <h2 className="truncate font-sans text-lg font-semibold">
                 {user.displayName || "Tuday user"}
               </h2>
               <p className="break-all text-sm text-muted-foreground">
@@ -53,9 +54,19 @@ export function ProfilePanel({ user, onLogout, busy }) {
         </CardContent>
       </Card>
 
+      <Card className="gap-0 py-0 shadow-none">
+        <CardContent className="space-y-4 p-5">
+          <h2 className="font-sans text-sm font-semibold">Your workspace</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="flex items-center gap-2 text-xs text-muted-foreground"><Users className="size-4" />{studentCount} active {studentCount === 1 ? "student" : "students"}</span>
+            <SyncStatus online={online} busy={syncBusy} dirty={dirty} error={saveError} saved={saved} />
+          </div>
+        </CardContent>
+      </Card>
+
       <Card className="py-0 shadow-none">
         <CardContent className="flex items-center justify-between p-5">
-          <h2 className="font-sans text-sm font-medium">Light & dark mode</h2>
+          <h2 className="flex items-center gap-2 font-sans text-sm font-medium"><Palette className="size-4 text-muted-foreground" />Light & dark mode</h2>
           <ThemeToggle />
         </CardContent>
       </Card>
@@ -80,7 +91,7 @@ export function ProfilePanel({ user, onLogout, busy }) {
         </p>
       </section>
 
-      <section aria-labelledby="profile-about" className="px-1 pt-1">
+      <section aria-labelledby="profile-about" className="rounded-xl border border-border/60 bg-card p-5">
         <h2 id="profile-about" className="mb-3 font-sans text-sm font-medium">
           About Tuday
         </h2>

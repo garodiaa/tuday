@@ -22,6 +22,7 @@ export function SessionModal({
   onSave,
   busy,
   error,
+  online = true,
 }) {
   const returnFocus = useRef(null);
   const date = data.dateKey ? new Date(`${data.dateKey}T12:00:00`) : null;
@@ -113,11 +114,12 @@ export function SessionModal({
             {error}
           </p>
         )}
+        {!online && <p className="text-xs text-muted-foreground">Offline · reconnect to save. Your entry is still open.</p>}
         <DialogFooter className="mt-3">
           <Button variant="outline" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
-          <Button className="font-brand" onClick={onSave} disabled={busy}>
+          <Button className="font-brand" onClick={onSave} disabled={busy || !online}>
             <Save />
             {busy ? "Saving…" : "Save entry"}
           </Button>

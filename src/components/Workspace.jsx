@@ -14,6 +14,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 const navigation = [
   { id: "calendar", label: "Calendar", icon: CalendarDays },
@@ -23,10 +24,20 @@ const navigation = [
 ];
 
 export function UserAvatar({ user, className }) {
+  const [failedPhotos, setFailedPhotos] = useState([]);
+  const photos = [user.photoURL, ...(user.providerData || []).map((provider) => provider.photoURL)];
+  const photo = photos.find((url) => url && !failedPhotos.includes(url));
   return (
     <Avatar className={cn("size-9", className)}>
       <AvatarImage
-        src={user.photoURL || undefined}
+        src={photo}
+        referrerPolicy="no-referrer"
+        className="object-cover"
+        onLoadingStatusChange={(status) => {
+          if (status === "error" && photo) {
+            setFailedPhotos((previous) => previous.includes(photo) ? previous : [...previous, photo]);
+          }
+        }}
         alt={user.displayName || "Your profile"}
       />
       <AvatarFallback className="bg-muted font-semibold uppercase">
@@ -72,6 +83,7 @@ export function Workspace({
   activeTab,
   onChangeTab,
   studentCount,
+  syncStatus,
   children,
 }) {
   const active = navigation.find((item) => item.id === activeTab);
@@ -150,6 +162,7 @@ export function Workspace({
               <span className="font-medium">{active.label}</span>
             </div>
             <div className="flex items-center gap-2">
+              {syncStatus}
               <ThemeToggle />
               <span className="mx-1 hidden h-5 border-l lg:block" />
               <Button

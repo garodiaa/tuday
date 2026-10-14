@@ -13,12 +13,18 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { InstallHelp } from "./InstallHelp";
+import { LandingContent, LandingFaq } from "./LandingContent";
 
 export function WelcomeScreen({ onLogin, busy, error }) {
   return (
     <div className="min-h-dvh bg-background pt-safe pb-safe">
       <header className="welcome-header mx-auto flex max-w-6xl items-center justify-between px-6 py-7 sm:px-10">
         <Brand />
+        <nav aria-label="Homepage navigation" className="hidden items-center gap-6 font-sans text-sm text-muted-foreground sm:flex">
+          <a href="#features" className="hover:text-primary">Features</a>
+          <a href="#how-it-works" className="hover:text-primary">How it works</a>
+          <a href="#faq" className="hover:text-primary">FAQ</a>
+        </nav>
         <ThemeToggle />
       </header>
       <main className="mx-auto grid max-w-6xl items-center gap-x-12 gap-y-8 px-6 py-12 sm:px-10 lg:min-h-[75vh] lg:grid-cols-2 lg:gap-x-20 lg:py-20">
@@ -58,9 +64,14 @@ export function WelcomeScreen({ onLogin, busy, error }) {
             )}
           </Button>
           {error && (
-            <p role="alert" className="mt-3 text-sm text-destructive">
+            <div className="mt-3 max-w-md space-y-2">
+            <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
+            {(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) && (
+              <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex rounded-md border px-3 py-2 text-sm underline underline-offset-4">Open Tuday in browser</a>
+            )}
+            </div>
           )}
           <p className="mt-4 text-xs text-muted-foreground">
             Your personal workspace, wherever you teach.
@@ -135,7 +146,13 @@ export function WelcomeScreen({ onLogin, busy, error }) {
             </CardContent>
           </Card>
         </div>
-        <div className="lg:col-start-2">
+        <div className="lg:col-span-2">
+          <LandingContent />
+        </div>
+        <div className="self-start">
+          <LandingFaq />
+        </div>
+        <div className="self-start lg:col-start-2">
           <InstallHelp prominent />
         </div>
       </main>

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, DollarSign } from "lucide-react";
+import { ChevronLeft, ChevronRight, BangladeshiTaka } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -30,6 +30,8 @@ export function CalendarPanel({
   onSaveNotes,
   onClearNotes,
   busy,
+  online,
+  error,
 }) {
   return (
     <>
@@ -80,20 +82,21 @@ export function CalendarPanel({
         <div className="space-y-4">
           <Card className="py-0 shadow-xs">
             <div
-              className="flex items-center justify-between gap-2 px-3 py-5 sm:px-5"
+              className="grid grid-cols-[minmax(0,1fr)_5rem] items-center gap-2 px-3 py-5 sm:gap-5 sm:px-5"
               aria-label={monthLabel}
             >
-              <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+              <div className="grid min-w-0 grid-cols-[2rem_minmax(0,1fr)_2rem] items-center sm:grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]">
                 <Button
                   variant="ghost"
                   size="icon-sm"
                   aria-label="Previous month"
+                  className="h-11 w-8 sm:w-11"
                   onClick={() => onChangeMonth(-1)}
                 >
                   <ChevronLeft />
                 </Button>
-                <div className="min-w-0 font-sans">
-                  <h2 className="font-sans text-[22px] font-bold leading-tight tracking-tight max-[360px]:text-xl sm:text-2xl">
+                <div className="min-w-0 text-center font-sans" aria-live="polite" aria-atomic="true">
+                  <h2 className="font-sans text-[22px] font-bold leading-tight tracking-tight max-[360px]:text-lg sm:text-2xl">
                     {currentDate.toLocaleDateString("en", { month: "long" })}
                   </h2>
                   <p className="mt-1 font-sans text-base font-medium tabular-nums text-muted-foreground">
@@ -104,6 +107,7 @@ export function CalendarPanel({
                   variant="ghost"
                   size="icon-sm"
                   aria-label="Next month"
+                  className="h-11 w-8 sm:w-11"
                   onClick={() => onChangeMonth(1)}
                 >
                   <ChevronRight />
@@ -135,7 +139,7 @@ export function CalendarPanel({
                   Taught
                 </span>
                 <span className="flex items-center gap-1">
-                  <DollarSign className="size-3" />
+                  <BangladeshiTaka strokeWidth={2} className="size-3" />
                   Paid
                 </span>
                 <span className="flex items-center gap-1.5">
@@ -158,6 +162,8 @@ export function CalendarPanel({
             onSave={onSaveNotes}
             onClear={onClearNotes}
             busy={busy}
+            online={online}
+            error={error}
           />
         </div>
       )}

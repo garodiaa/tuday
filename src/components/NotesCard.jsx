@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-export function NotesCard({ value, dirty, onChange, onSave, onClear, busy }) {
+export function NotesCard({ value, dirty, onChange, onSave, onClear, busy, online = true, error }) {
   return (
     <Card className="gap-4 shadow-xs">
       <CardHeader>
@@ -22,7 +22,7 @@ export function NotesCard({ value, dirty, onChange, onSave, onClear, busy }) {
         />
         <div className="flex items-center justify-between gap-2">
           <span role="status" className="text-[10px] text-muted-foreground">
-            {dirty ? "Unsaved changes" : "All saved"}
+            {!online ? "Offline · reconnect to save" : busy ? "Saving…" : error && dirty ? "Not saved · try again" : dirty ? "Unsaved changes" : "All saved"}
           </span>
           <div className="flex gap-1">
             {!!value && (
@@ -36,7 +36,7 @@ export function NotesCard({ value, dirty, onChange, onSave, onClear, busy }) {
                 <Trash2 />
               </Button>
             )}
-            <Button size="sm" disabled={!dirty || busy} onClick={onSave}>
+            <Button size="sm" disabled={!dirty || busy || !online} onClick={onSave}>
               <Save />
               Save
             </Button>

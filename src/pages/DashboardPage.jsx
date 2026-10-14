@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, X } from "lucide-react";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { SetupError } from "@/components/SetupError";
@@ -20,6 +20,8 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import { useOnline } from "@/hooks/useOnline";
+import { SyncStatus } from "@/components/SyncStatus";
 import { useAuth } from "@/hooks/useAuth";
 import { useStudents } from "@/hooks/useStudents";
 import { MONTHS, generateDateKey, getDaysInMonth } from "@/lib/date";
@@ -79,20 +81,28 @@ export default function DashboardPage() {
   const [overviewNotesDrafts, setOverviewNotesDrafts] = useState({});
 
   // Todo/Notes State
-  const [todoText, setTodoText] = useState("");
-  const [isTodoDirty, setIsTodoDirty] = useState(false);
-
-  const todoValue = isTodoDirty ? todoText : selectedStudent?.todo || "";
+  const online = useOnline();
+  const [noteDrafts, setNoteDrafts] = useState({});
+  const draftKey = user ? user.uid + "/" + activeStudentId : "";
+  const todoValue = noteDrafts[draftKey] ?? selectedStudent?.todo ?? "";
+  const isTodoDirty = todoValue !== (selectedStudent?.todo || "");
+  const updateNoteDraft = (value) => setNoteDrafts((prev) => ({ ...prev, [draftKey]: value }));
+  const [saved, setSaved] = useState(false);
 
   const [pendingActions, setPendingActions] = useState(0);
   const [actionError, setActionError] = useState("");
   const [confirmation, setConfirmation] = useState(null);
   const busy = pendingActions > 0;
-  const runAction = async (action) => {
+  const runAction = async (action, { local = false } = {}) => {
+    if (!local && !navigator.onLine) {
+      setActionError("You’re offline. Reconnect and try saving again; your draft is still here.");
+      return false;
+    }
     setPendingActions((count) => count + 1);
     setActionError("");
     try {
       await action();
+      if (!local) setSaved(true);
       return true;
     } catch (err) {
       setActionError(err?.message || "Something went wrong. Please try again.");
@@ -111,10 +121,37 @@ export default function DashboardPage() {
     feePaid: false,
   });
 
+  const [sessionOriginal, setSessionOriginal] = useState(null);
+  const sessionDirty = isModalOpen && JSON.stringify(modalData) !== JSON.stringify(sessionOriginal);
+  const unsavedNotes = students.some((student) => {
+    const value = noteDrafts[user?.uid + "/" + student.id];
+    return value !== undefined && value !== (student.todo || "");
+  });
+  const unsavedOverview = students.some((student) =>
+    Object.entries(overviewNotesDrafts[student.id] || {}).some(([month, text]) => text !== (student.overviewNotes?.[month] || "")) ||
+    Object.entries(overviewDrafts[student.id] || {}).some(([month, values]) => JSON.stringify(values) !== JSON.stringify(student.overview?.[month] || []))
+  );
+  const hasUnsavedChanges = unsavedNotes || unsavedOverview || sessionDirty;
+  useEffect(() => {
+    if (!hasUnsavedChanges && !busy) return;
+    const warn = (event) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsavedChanges, busy]);
+
+  const closeSession = () => {
+    if (sessionDirty) {
+      setConfirmation({
+        title: "Discard class changes?",
+        description: "Your changes haven’t been saved. Keep editing to finish this entry.",
+        cancelLabel: "Keep editing", confirmLabel: "Discard changes", local: true,
+        action: () => setIsModalOpen(false),
+      });
+    } else setIsModalOpen(false);
+  };
+
   const selectStudent = (id) => {
     setSelectedStudentId(id);
-    setIsTodoDirty(false);
-    setTodoText("");
     setActiveTab("calendar");
   };
 
@@ -350,12 +387,14 @@ export default function DashboardPage() {
       feePaid: false,
     };
 
-    setModalData({
+    const entry = {
       dateKey,
       taught: !!session.taught,
       topic: session.topic || "",
       feePaid: !!session.feePaid,
-    });
+    };
+    setModalData(entry);
+    setSessionOriginal(entry);
     setIsModalOpen(true);
   };
 
@@ -383,8 +422,15 @@ export default function DashboardPage() {
 
   const handleSaveTodo = async () => {
     if (!selectedStudent || !user) return;
-    await updateStudent(user.uid, selectedStudent.id, { todo: todoText });
-    setIsTodoDirty(false);
+    const key = draftKey;
+    const value = todoValue;
+    await updateStudent(user.uid, selectedStudent.id, { todo: value });
+    setNoteDrafts((prev) => {
+      if (prev[key] !== value) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   if (loading) return <LoadingScreen />;
@@ -414,6 +460,7 @@ export default function DashboardPage() {
       activeTab={activeTab}
       onChangeTab={setActiveTab}
       studentCount={visibleStudents.length}
+      syncStatus={<SyncStatus iconOnly online={online} busy={busy} dirty={hasUnsavedChanges} error={actionError} saved={saved} />}
     >
       {actionError && (
         <div
@@ -491,19 +538,18 @@ export default function DashboardPage() {
           onAdd={() => setActiveTab("students")}
           notes={todoValue}
           notesDirty={isTodoDirty}
-          onNotesChange={(next) => {
-            setTodoText(next);
-            setIsTodoDirty(true);
-          }}
+          online={online}
+          error={actionError}
+          onNotesChange={updateNoteDraft}
           onSaveNotes={() => runAction(handleSaveTodo)}
           onClearNotes={() =>
             setConfirmation({
               title: "Clear student notes?",
+              local: true,
               description:
                 "This clears the current note. Choose Save afterward to update the stored note.",
               action: () => {
-                setTodoText("");
-                setIsTodoDirty(true);
+                updateNoteDraft("");
               },
             })
           }
@@ -513,14 +559,29 @@ export default function DashboardPage() {
       {activeTab === "profile" && (
         <ProfilePanel
           user={user}
-          onLogout={() => runAction(logout)}
+          online={online}
+          syncBusy={busy}
+          dirty={hasUnsavedChanges}
+          saveError={actionError}
+          saved={saved}
+          studentCount={visibleStudents.length}
+          onLogout={() => {
+            const signOut = async () => {
+              await logout();
+              setNoteDrafts({}); setOverviewDrafts({}); setOverviewNotesDrafts({});
+              setSelectedStudentId(null); setSaved(false);
+            };
+            if (hasUnsavedChanges) setConfirmation({ title: "Sign out without saving?", description: "Unsaved drafts will be discarded. Stay here to save your changes first.", cancelLabel: "Stay here", confirmLabel: "Discard and sign out", action: signOut });
+            else runAction(signOut);
+          }}
           busy={busy}
         />
       )}
       <SessionModal
         open={isModalOpen}
         data={modalData}
-        onClose={() => setIsModalOpen(false)}
+        onClose={closeSession}
+        online={online}
         onToggleTaught={() =>
           setModalData((prev) => ({ ...prev, taught: !prev.taught }))
         }
@@ -551,15 +612,15 @@ export default function DashboardPage() {
             </p>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>{confirmation?.cancelLabel || "Cancel"}</AlertDialogCancel>
             <AlertDialogAction
               disabled={busy}
               onClick={async (event) => {
                 event.preventDefault();
-                if (await runAction(confirmation.action)) setConfirmation(null);
+                if (await runAction(confirmation.action, { local: confirmation.local })) setConfirmation(null);
               }}
             >
-              {busy ? "Working…" : "Confirm"}
+              {busy ? "Working…" : confirmation?.confirmLabel || "Confirm"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

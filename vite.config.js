@@ -3,6 +3,22 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 import { cwd } from "node:process";
+import { features, steps, faqs } from "./src/lib/landingContent.js";
+
+const escapeHtml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const publicContent = `
+  <section aria-label="Tuday features">
+    <h2>Teaching records for private tutors</h2>
+    ${features.map(({ title, text }) => `<h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p>`).join("\n")}
+  </section>
+  <section aria-label="How Tuday works">
+    <h2>How to get started with Tuday</h2>
+    <ol>${steps.map(({ title, text }) => `<li><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></li>`).join("\n")}</ol>
+  </section>
+  <section aria-label="Frequently asked questions">
+    <h2>Frequently asked questions</h2>
+    ${faqs.map(({ question, answer }) => `<details><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`).join("\n")}
+  </section>`;
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -20,9 +36,11 @@ export default defineConfig(({ mode }) => {
     react(),
     {
       name: "tuday-search-metadata",
-      transformIndexHtml() {
+      transformIndexHtml(html) {
         if (!siteUrl) return [];
-        return [
+        return {
+          html: html.replace("<!-- tuday-public-content -->", publicContent),
+          tags: [
           { tag: "link", attrs: { rel: "canonical", href: `${siteUrl}/` }, injectTo: "head" },
           { tag: "meta", attrs: { property: "og:url", content: `${siteUrl}/` }, injectTo: "head" },
           { tag: "meta", attrs: { property: "og:image", content: `${siteUrl}/pwa-512x512.png` }, injectTo: "head" },
@@ -42,7 +60,8 @@ export default defineConfig(({ mode }) => {
             }).replace(/</g, "\\u003c"),
             injectTo: "head",
           },
-        ];
+          ],
+        };
       },
       generateBundle() {
         this.emitFile({ type: "asset", fileName: "robots.txt", source: `User-agent: *\nAllow: /\n${siteUrl ? `Sitemap: ${siteUrl}/sitemap.xml\n` : ""}` });

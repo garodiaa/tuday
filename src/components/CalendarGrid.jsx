@@ -1,4 +1,4 @@
-import { DollarSign } from "lucide-react";
+import { BangladeshiTaka } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   generateDateKey,
@@ -70,10 +70,10 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
               )}
             >
               {session?.feePaid && (
-                <DollarSign
+                <BangladeshiTaka
                   aria-hidden="true"
-                  strokeWidth={1.5}
-                  className="pointer-events-none absolute left-1/2 top-1/2 size-[80%] -translate-x-1/2 -translate-y-1/2 opacity-20"
+                  strokeWidth={2}
+                  className="pointer-events-none absolute left-1/2 top-1/2 size-[80%] -translate-x-1/2 -translate-y-1/2 opacity-25"
                 />
               )}
               <span className="relative z-10">{day}</span>
