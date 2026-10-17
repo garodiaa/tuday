@@ -37,6 +37,7 @@ Built for independent tutors teaching online or in person. Sign in with Google, 
 
 ## What you can do
 
+- **Set weekly teaching days.** Choose optional weekdays when adding a student, or change them later with the student’s edit button. Matching calendar dates appear in light orange; only classes marked as taught count toward the monthly total. Clearing all weekdays removes the schedule highlight without changing class records.
 - **Open straight to the calendar.** Switch students, browse months with fixed-position arrows, or jump back to today.
 - **Track teaching days.** Mark completed classes and see how many days you taught each student. A small **৳ badge** marks payment received; a separate dot marks a class note.
 - **Keep daily class notes.** Record topics covered, homework, or observations on a specific date.
@@ -134,6 +135,8 @@ Firebase Authentication handles Google sign-in, and Cloud Firestore stores teach
 ## Data and project structure
 
 By default, student documents live at `users/{uid}/students/{studentId}`. Each document holds the student's name and display order, visibility state, dated session records (`taught`, `topic`, `feePaid`), freeform to-do text, and monthly overview data.
+
+The optional `teachingDays` field stores recurring weekdays as numbers (`0` = Sunday through `6` = Saturday). Existing records without this field have no default schedule. Changes apply to the calendar's recurring highlights across all months, without rewriting sessions or payment records.
 
 `VITE_FIRESTORE_BASE_PATH` can change the collection prefix. If you change it, update the Firestore rules to match; the included rules cover the default `users/{uid}/…` structure.
 

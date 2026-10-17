@@ -181,7 +181,7 @@ export function Workspace({
           id="main-content"
           className={cn(
             "workspace-content mx-auto px-3 py-4 pb-24 sm:px-6 lg:px-10 lg:py-7 lg:pb-12",
-            activeTab === "calendar" ? "max-w-2xl" : "max-w-7xl",
+            activeTab === "calendar" ? "calendar-screen max-w-2xl" : "max-w-7xl",
           )}
         >
           <div key={activeTab} className="page-enter">

@@ -67,7 +67,7 @@ export function SessionModal({
               <CalendarCheck2 className="size-5" />
             </span>
             <span className="flex-1">
-              <span className="block text-sm font-semibold">Class taught</span>
+              <span className="block text-sm font-semibold">Taught</span>
             </span>
             <Switch
               id="session-taught"

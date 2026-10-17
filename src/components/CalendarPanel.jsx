@@ -123,7 +123,7 @@ export function CalendarPanel({
               </div>
             </div>
           </Card>
-          <Card className="gap-0 overflow-hidden py-0 shadow-xs">
+          <Card aria-label="Monthly calendar" className="gap-0 overflow-hidden py-0 shadow-xs">
             <CardContent className="p-3 sm:p-5">
               <CalendarGrid
                 key={`${student.id}-${currentDate.getFullYear()}-${currentDate.getMonth()}`}
@@ -133,7 +133,8 @@ export function CalendarPanel({
               />
             </CardContent>
             <div className="flex items-center justify-between gap-3 border-t px-4 py-3">
-              <div className="flex items-center gap-3 font-sans text-[10px] text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 font-sans text-[10px] text-muted-foreground">
+                {!!student.teachingDays?.length && <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-primary/25" />Scheduled</span>}
                 <span className="flex items-center gap-1.5">
                   <span className="size-1.5 rounded-full bg-primary" />
                   Taught

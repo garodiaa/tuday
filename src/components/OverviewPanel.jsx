@@ -35,7 +35,7 @@ export function OverviewPanel({
         </Button>
       </div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <MonthNavigation label={monthLabel} onChange={onChangeMonth} />
+        <MonthNavigation label={monthLabel} onChange={onChangeMonth} className="w-full justify-between sm:w-auto" />
         <p className="font-sans text-xs text-muted-foreground">
           {students.length} students ·{" "}
           {sessions.filter((session) => session.taught).length} classes ·{" "}

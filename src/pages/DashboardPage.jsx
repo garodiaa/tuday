@@ -75,8 +75,10 @@ export default function DashboardPage() {
   // UI State
   const [activeTab, setActiveTab] = useState("calendar");
   const [newStudentName, setNewStudentName] = useState("");
+  const [newTeachingDays, setNewTeachingDays] = useState([]);
   const [editingStudentId, setEditingStudentId] = useState(null);
   const [editName, setEditName] = useState("");
+  const [editTeachingDays, setEditTeachingDays] = useState([]);
   const [overviewDrafts, setOverviewDrafts] = useState({});
   const [overviewNotesDrafts, setOverviewNotesDrafts] = useState({});
 
@@ -191,7 +193,8 @@ export default function DashboardPage() {
 
   const handleAddStudent = async () => {
     if (!newStudentName.trim() || !user) return;
-    const docRef = await addStudent(user.uid, newStudentName);
+    const docRef = await addStudent(user.uid, newStudentName, newTeachingDays);
+    setNewTeachingDays([]);
     setNewStudentName("");
     selectStudent(docRef.id);
   };
@@ -359,13 +362,14 @@ export default function DashboardPage() {
     e.stopPropagation();
     setEditingStudentId(student.id);
     setEditName(student.name);
+    setEditTeachingDays(student.teachingDays || []);
   };
 
   const handleSaveEditing = async (e) => {
     e.stopPropagation();
     if (!user || !editName.trim()) return;
 
-    await updateStudent(user.uid, editingStudentId, { name: editName });
+    await updateStudent(user.uid, editingStudentId, { name: editName, teachingDays: editTeachingDays });
     setEditingStudentId(null);
     setEditName("");
   };
@@ -506,8 +510,13 @@ export default function DashboardPage() {
           onSelect={selectStudent}
           onReorder={handleReorder}
           name={newStudentName}
+          teachingDays={newTeachingDays}
+          setTeachingDays={setNewTeachingDays}
+          editTeachingDays={editTeachingDays}
+          setEditTeachingDays={setEditTeachingDays}
           setName={setNewStudentName}
           onAdd={() => runAction(handleAddStudent)}
+          error={actionError}
           editingId={editingStudentId}
           editName={editName}
           setEditName={setEditName}

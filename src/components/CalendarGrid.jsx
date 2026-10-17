@@ -36,6 +36,7 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
             );
           const dateKey = generateDateKey(year, month, day);
           const session = selectedStudent?.sessions?.[dateKey];
+          const scheduled = selectedStudent?.teachingDays?.includes(new Date(year, month, day).getDay());
           const hasNotes = !!session?.topic?.trim();
           const today =
             new Date().toDateString() ===
@@ -49,6 +50,7 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
             session?.taught && "taught",
             session?.feePaid && "payment recorded",
             hasNotes && "has notes",
+            scheduled && "scheduled teaching day",
           ]
             .filter(Boolean)
             .join(", ");
@@ -64,7 +66,9 @@ export function CalendarGrid({ currentDate, selectedStudent, onDayClick }) {
                 "relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-xl border border-transparent font-sans text-sm font-medium tabular-nums transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:text-base",
                 session?.taught
                   ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                  : "bg-muted/55 hover:bg-muted",
+                  : scheduled
+                    ? "bg-primary/15 text-foreground hover:bg-primary/25 dark:bg-primary/20 dark:hover:bg-primary/30"
+                    : "bg-muted/55 hover:bg-muted",
                 today &&
                   "ring-1 ring-foreground ring-offset-2 ring-offset-card",
               )}

@@ -1,6 +1,6 @@
 import { AnimatedLogo } from "./AnimatedLogo";
 
-export function LoadingScreen({ label = "Opening your workspace…" }) {
+export function LoadingScreen({ label = "Your Tutoring Space" }) {
   return (
     <div
       role="status"

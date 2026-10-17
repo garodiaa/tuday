@@ -14,7 +14,7 @@ export const steps = [
 export const faqs = [
   { question: "What is Tuday?", answer: "Tuday is a teaching calendar and tuition record tracker for private tutors. It brings student records, classes taught, payment markers, and lesson notes into one personal workspace." },
   { question: "Who is Tuday for?", answer: "Tuday is designed for private tutors and independent teachers who work with several students and want a simple way to keep daily teaching records. It works for both online and in-person lessons." },
-  { question: "How do I record a class?", answer: "Choose a student, open their calendar, and tap the date. Turn on Class taught, add a class note if you need one, and select Save entry. The monthly class count updates with your records." },
+  { question: "How do I record a class?", answer: "Choose a student, open their calendar, and tap the date. Turn on Taught, add a class note if you need one, and select Save entry. The monthly class count updates with your records." },
   { question: "Does Tuday collect tuition payments?", answer: "No. Tuday lets you mark that a payment was received on a date. It does not transfer money, charge students, or generate invoices." },
   { question: "Can I use Tuday on my phone?", answer: "Yes. Tuday works in a mobile browser and can be added to your Home Screen. On iPhone or iPad, open it in Safari and use Share → Add to Home Screen. On Android, look for Install app or Add to Home screen in your browser menu." },
   { question: "Where are my records saved?", answer: "Google handles sign-in, and your teaching records are stored under your account in Google’s Firebase database. Your device remembers your sign-in and theme. Google Analytics helps us understand how the app is used." },

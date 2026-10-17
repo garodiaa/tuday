@@ -22,13 +22,14 @@ function getStudentDocRef(uid, studentId) {
   return doc(db, ...segments, uid, "students", studentId);
 }
 
-export async function addStudent(uid, name) {
+export async function addStudent(uid, name, teachingDays = []) {
   if (!db) throw new Error("Firestore is not initialized.");
   const trimmed = name.trim();
   if (!trimmed) throw new Error("Student name is required.");
 
   return addDoc(getStudentsCollectionRef(uid), {
     name: trimmed,
+    teachingDays,
     createdAt: serverTimestamp(),
     sessions: {},
     todo: "",
