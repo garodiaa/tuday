@@ -84,7 +84,7 @@ async function setup(
     export const snapshot = () => window.__testStudents;
     export const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
     function emit(students) { window.__testStudents = students; listeners.forEach(fn => fn()); }
-    export async function addStudent(uid, name, teachingDays = []) { const id = 'new-student'; emit([...snapshot(), { id, name, teachingDays, sessions: {}, todo: '' }]); return { id }; }
+    export async function addStudent(uid, name, teachingDays = [], teachingTime = "") { const id = 'new-student'; emit([...snapshot(), { id, name, teachingDays, teachingTime, sessions: {}, todo: '' }]); return { id }; }
     export async function updateStudent(uid, id, patch) { if (window.__failNextSave) { window.__failNextSave = false; throw new Error('Test save failed. Please try again.'); } if (window.__holdSave) await new Promise(resolve => { window.__finishSave = resolve; }); emit(snapshot().map(s => s.id === id ? {...s, ...patch} : s)); }
     export async function deleteStudent(uid, id) { emit(snapshot().filter(s => s.id !== id)); }
     export async function reorderStudents(uid, ids) { emit(ids.map(id => snapshot().find(s => s.id === id))); }
@@ -133,6 +133,14 @@ test("overview preserves existing dates and clears monthly notes", async ({
     .getByRole("button", { name: "Overview", exact: true })
     .click();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await page.getByRole("button", { name: "3 dates per row" }).click();
+  await expect(page.getByLabel("Date entry 1 for Alex Morgan", { exact: true }).locator("..")).toHaveClass(/grid-cols-3/);
+  await expect(page.getByLabel("Date entry 16 for Alex Morgan", { exact: true })).toBeVisible();
+  await nav(page).getByRole("button", { name: "Calendar", exact: true }).click();
+  await nav(page).getByRole("button", { name: "Overview", exact: true }).click();
+  await expect(page.getByRole("button", { name: "3 dates per row" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "4 dates per row" }).click();
+  await expect(page.getByLabel("Date entry 1 for Alex Morgan", { exact: true }).locator("..")).toHaveClass(/grid-cols-4/);
   await screenshot(page, testInfo, "overview-desktop.png");
   await expect(
     page.getByLabel("Date entry 1 for Alex Morgan", { exact: true }),
@@ -199,6 +207,7 @@ test("calendar session, payment, notes, save failure, and dialog keyboard behavi
   await expect(dialog).toBeVisible();
   await dialog.getByRole("switch", { name: /Taught/ }).click();
   await dialog.getByRole("switch", { name: /Payment received/ }).click();
+  await dialog.getByLabel("Salary received (৳)", { exact: true }).fill("1500.50");
   await dialog
     .getByLabel("Class notes", { exact: true })
     .fill("Fractions and homework");
@@ -222,6 +231,7 @@ test("calendar session, payment, notes, save failure, and dialog keyboard behavi
   await expect(
     dialog.getByRole("switch", { name: /Payment received/ }),
   ).toBeChecked();
+  await expect(dialog.getByLabel("Salary received (৳)", { exact: true })).toHaveValue("1500.5");
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(
@@ -279,8 +289,8 @@ test("student add, rename, reorder, hide, restore, and confirmed delete", async 
   await page.mouse.up();
   expect(await page.evaluate(() => window.__testStudents[0].id)).toBe("alex");
   await page.getByRole("button", { name: "Edit Alex Morgan" }).click();
-  await page.getByLabel("New name for Alex Morgan").fill("Alex Rivera");
-  await page.getByRole("button", { name: "Save student name" }).click();
+  await page.getByLabel("Student name", { exact: true }).fill("Alex Rivera");
+  await page.getByRole("button", { name: "Save student" }).click();
   await expect(
     page.getByRole("button", { name: "Alex Rivera", exact: true }),
   ).toBeVisible();
@@ -326,10 +336,13 @@ test("weekly teaching days can be added, edited, cleared, and keep class records
   await page.getByRole("button", { name: "Add Student", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Add student" })).toBeVisible();
   await page.getByLabel("Student name", { exact: true }).fill("Weekly student");
+  await expect(page.getByLabel("Teaching time", { exact: true })).toBeVisible();
+  await page.getByLabel("Teaching time", { exact: true }).fill("16:30");
   await page.getByRole("button", { name: "Monday", exact: true }).click();
   await page.getByRole("button", { name: "Wednesday", exact: true }).click();
   await page.getByRole("button", { name: "Save student", exact: true }).click();
   expect(await page.evaluate(() => window.__testStudents.find(s => s.id === 'new-student').teachingDays)).toEqual([1, 3]);
+  await expect(page.getByLabel("Teaching time", { exact: true })).toHaveText("4:30 PM");
   const scheduled = page.getByRole("button", { name: /scheduled teaching day/ });
   expect(await scheduled.count()).toBeGreaterThan(0);
   await expect(scheduled.first()).toHaveClass(/bg-primary\/15/);
@@ -342,24 +355,28 @@ test("weekly teaching days can be added, edited, cleared, and keep class records
   await page.getByRole("button", { name: "Previous month", exact: true }).click();
   await nav(page).getByRole("button", { name: /Students/ }).click();
   await page.getByRole("button", { name: "Edit Weekly student" }).click();
-  const editor = page.getByLabel("New name for Weekly student").locator("..").locator("..");
+  const editor = page.getByRole("dialog", { name: "Edit student" });
   await expect(editor.getByRole("button", { name: "Monday", exact: true })).toHaveAttribute("aria-pressed", "true");
   await editor.getByRole("button", { name: "Monday", exact: true }).click();
   await editor.getByRole("button", { name: "Wednesday", exact: true }).click();
+  await editor.getByLabel("Teaching time", { exact: true }).fill("18:00");
   await editor.getByRole("button", { name: "Tuesday", exact: true }).click();
   await page.setViewportSize({ width: 320, height: 800 });
   await screenshot(page, testInfo, "teaching-days-edit-mobile.png");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-  await page.getByRole("button", { name: "Save student name" }).click();
+  await page.getByRole("button", { name: "Save student" }).click();
   expect(await page.evaluate(() => window.__testStudents.find(s => s.id === 'new-student').teachingDays)).toEqual([2]);
   await page.getByRole("button", { name: "Weekly student", exact: true }).click();
+  await expect(page.getByLabel("Teaching time", { exact: true })).toHaveText("6:00 PM");
   await expect(page.getByRole("button", { name: /taught/ }).filter({ hasText: /^\d+$/ })).toHaveCount(1);
   await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Students", exact: true }).click();
   await page.getByRole("button", { name: "Edit Weekly student" }).click();
   await editor.getByRole("button", { name: "Tuesday", exact: true }).click();
-  await page.getByRole("button", { name: "Save student name" }).click();
+  await editor.getByRole("button", { name: "Remove time" }).click();
+  await page.getByRole("button", { name: "Save student" }).click();
   await page.getByRole("button", { name: "Weekly student", exact: true }).click();
   await expect(scheduled).toHaveCount(0);
+  await expect(page.getByLabel("Teaching time", { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => Object.keys(window.__testStudents.find(s => s.id === 'new-student').sessions).length)).toBe(1);
 });
 

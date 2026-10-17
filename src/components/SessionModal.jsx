@@ -1,6 +1,7 @@
 import { CalendarCheck2, Save, Wallet } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -19,6 +20,7 @@ export function SessionModal({
   onToggleTaught,
   onToggleFee,
   onChangeTopic,
+  onChangeAmount,
   onSave,
   busy,
   error,
@@ -96,6 +98,14 @@ export function SessionModal({
             />
           </label>
         </div>
+        {data.feePaid && (
+          <div className="space-y-2">
+            <label htmlFor="payment-amount" className="font-sans text-sm font-medium">Salary received (৳)</label>
+            <Input id="payment-amount" type="number" inputMode="decimal" min="0" step="0.01"
+              value={data.paymentAmount ?? ""} onChange={(event) => onChangeAmount(event.target.value)}
+              placeholder="Amount (optional)" disabled={busy} className="font-sans" />
+          </div>
+        )}
         <div className="space-y-2">
           <label htmlFor="session-notes" className="text-sm font-medium">
             Class notes

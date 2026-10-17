@@ -75,6 +75,8 @@ export default function DashboardPage() {
   // UI State
   const [activeTab, setActiveTab] = useState("calendar");
   const [newStudentName, setNewStudentName] = useState("");
+  const [newTeachingTime, setNewTeachingTime] = useState("");
+  const [editTeachingTime, setEditTeachingTime] = useState("");
   const [newTeachingDays, setNewTeachingDays] = useState([]);
   const [editingStudentId, setEditingStudentId] = useState(null);
   const [editName, setEditName] = useState("");
@@ -193,8 +195,9 @@ export default function DashboardPage() {
 
   const handleAddStudent = async () => {
     if (!newStudentName.trim() || !user) return;
-    const docRef = await addStudent(user.uid, newStudentName, newTeachingDays);
+    const docRef = await addStudent(user.uid, newStudentName, newTeachingDays, newTeachingTime);
     setNewTeachingDays([]);
+    setNewTeachingTime("");
     setNewStudentName("");
     selectStudent(docRef.id);
   };
@@ -363,19 +366,20 @@ export default function DashboardPage() {
     setEditingStudentId(student.id);
     setEditName(student.name);
     setEditTeachingDays(student.teachingDays || []);
+    setEditTeachingTime(student.teachingTime || "");
   };
 
   const handleSaveEditing = async (e) => {
     e.stopPropagation();
     if (!user || !editName.trim()) return;
 
-    await updateStudent(user.uid, editingStudentId, { name: editName, teachingDays: editTeachingDays });
+    await updateStudent(user.uid, editingStudentId, { name: editName, teachingDays: editTeachingDays, teachingTime: editTeachingTime });
     setEditingStudentId(null);
     setEditName("");
   };
 
   const handleCancelEditing = (e) => {
-    e.stopPropagation();
+    e?.stopPropagation();
     setEditingStudentId(null);
     setEditName("");
   };
@@ -396,6 +400,7 @@ export default function DashboardPage() {
       taught: !!session.taught,
       topic: session.topic || "",
       feePaid: !!session.feePaid,
+      paymentAmount: session.paymentAmount == null ? "" : String(session.paymentAmount),
     };
     setModalData(entry);
     setSessionOriginal(entry);
@@ -405,12 +410,17 @@ export default function DashboardPage() {
   const handleSaveSession = async () => {
     if (!selectedStudent || !user || !modalData.dateKey) return;
 
+    const amount = modalData.paymentAmount ?? "";
+    if (modalData.feePaid && amount !== "" && (!Number.isFinite(Number(amount)) || Number(amount) < 0 || !/^\d+(\.\d{1,2})?$/.test(amount))) {
+      throw new Error("Enter a valid payment amount with up to two decimal places.");
+    }
     const updatedSessions = {
       ...(selectedStudent.sessions || {}),
       [modalData.dateKey]: {
         taught: modalData.taught,
         topic: modalData.topic,
         feePaid: modalData.feePaid,
+        ...(modalData.feePaid && amount !== "" ? { paymentAmount: Number(amount) } : {}),
       },
     };
 
@@ -510,6 +520,10 @@ export default function DashboardPage() {
           onSelect={selectStudent}
           onReorder={handleReorder}
           name={newStudentName}
+          teachingTime={newTeachingTime}
+          setTeachingTime={setNewTeachingTime}
+          editTeachingTime={editTeachingTime}
+          setEditTeachingTime={setEditTeachingTime}
           teachingDays={newTeachingDays}
           setTeachingDays={setNewTeachingDays}
           editTeachingDays={editTeachingDays}
@@ -531,6 +545,7 @@ export default function DashboardPage() {
       )}
       {activeTab === "calendar" && (
         <CalendarPanel
+          onToday={() => setCurrentDate(new Date())}
           student={selectedStudent}
           students={visibleStudents}
           currentDate={currentDate}
@@ -539,7 +554,6 @@ export default function DashboardPage() {
           onSelect={selectStudent}
           onChangeStudent={changeStudent}
           onChangeMonth={changeMonth}
-          onToday={() => setCurrentDate(new Date())}
           onDayClick={(day) => {
             setActionError("");
             handleDayClick(day);
@@ -597,6 +611,7 @@ export default function DashboardPage() {
         onToggleFee={() =>
           setModalData((prev) => ({ ...prev, feePaid: !prev.feePaid }))
         }
+        onChangeAmount={(paymentAmount) => setModalData((prev) => ({ ...prev, paymentAmount }))}
         onChangeTopic={(topic) => setModalData((prev) => ({ ...prev, topic }))}
         onSave={() => runAction(handleSaveSession)}
         busy={busy}

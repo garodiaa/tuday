@@ -154,9 +154,11 @@ export function CalendarPanel({
                   Today
                 </Button>
               )}
+
             </div>
           </Card>
           <NotesCard
+            teachingTime={student.teachingTime}
             value={notes}
             dirty={notesDirty}
             onChange={onNotesChange}
