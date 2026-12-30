@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { collection, onSnapshot, query } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { db } from "../lib/firestore";
+import { localRecordsReady, markLocalRecords } from "../lib/localRecords";
 import { getEnvOrDefault } from "../lib/env";
 import { timeoutError } from "../lib/errors";
 
@@ -34,32 +35,38 @@ export function useStudents(user) {
 
   useEffect(() => {
     if (!user || !db) return;
-    const q = query(getStudentsCollectionRef(user.uid));
     const timer = setTimeout(() => {
       setSnapshotState({ uid: user.uid, students: [], loading: false, error: timeoutError("Your records are taking too long to load. Check your connection and reload to retry.") });
     }, 15000);
 
     let synced = false;
-    const unsubscribe = onSnapshot(
-      q,
-      // Without metadata events, an account with no students would never hear
-      // that the server confirmed the empty list.
-      { includeMetadataChanges: true },
-      (snapshot) => {
-        // When the server can't be reached, Firestore reports an empty cached list
-        // after 10 seconds. Showing it would look like every record was deleted.
-        if (!synced && snapshot.empty && snapshot.metadata.fromCache) return;
-        synced = true;
-        clearTimeout(timer);
-        setSnapshotState({ uid: user.uid, students: sortStudents(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))), loading: false, error: null });
-      },
-      (err) => {
-        clearTimeout(timer);
-        setSnapshotState({ uid: user.uid, students: [], error: err, loading: false });
-      }
-    );
+    let unsubscribe = null;
+    let cancelled = false;
+    const subscribe = () => {
+      if (cancelled) return;
+      markLocalRecords();
+      unsubscribe = onSnapshot(
+        query(getStudentsCollectionRef(user.uid)),
+        // Without metadata events, an account with no students would never hear
+        // that the server confirmed the empty list.
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          // When the server can't be reached, Firestore reports an empty cached list
+          // after 10 seconds. Showing it would look like every record was deleted.
+          if (!synced && snapshot.empty && snapshot.metadata.fromCache) return;
+          synced = true;
+          clearTimeout(timer);
+          setSnapshotState({ uid: user.uid, students: sortStudents(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))), loading: false, error: null });
+        },
+        (err) => {
+          clearTimeout(timer);
+          setSnapshotState({ uid: user.uid, students: [], error: err, loading: false });
+        }
+      );
+    };
+    localRecordsReady().then(subscribe);
 
-    return () => { clearTimeout(timer); unsubscribe(); setSnapshotState(initialState); };
+    return () => { cancelled = true; clearTimeout(timer); unsubscribe?.(); setSnapshotState(initialState); };
   }, [user]);
 
   // Optimistic reorder so the list doesn't flash back while Firestore syncs.

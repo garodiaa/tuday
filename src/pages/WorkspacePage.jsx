@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, X } from "lucide-react";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { SetupError } from "@/components/SetupError";
-import { WelcomeScreen } from "@/components/WelcomeScreen";
 import { Workspace } from "@/components/Workspace";
 import { OverviewPanel } from "@/components/OverviewPanel";
 import { StudentsPanel } from "@/components/StudentsPanel";
@@ -22,24 +21,19 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useOnline } from "@/hooks/useOnline";
 import { SyncStatus } from "@/components/SyncStatus";
-import { useAuth } from "@/hooks/useAuth";
 import { useStudents } from "@/hooks/useStudents";
-import { MONTHS, generateDateKey, getDaysInMonth } from "@/lib/date";
+import { MONTHS, generateDateKey } from "@/lib/date";
+import { cleanDay, editDraft, getMonthKey, getSessionChanges, getValues, isDraftDirty, settleDraft } from "@/lib/overview";
 import {
   addStudent,
   deleteStudent,
   updateStudent,
+  updateStudentFields,
+  ensureAllSynced,
   reorderStudents,
 } from "@/services/students";
 
-export default function DashboardPage() {
-  const {
-    user,
-    loading: authLoading,
-    error: authError,
-    login,
-    logout,
-  } = useAuth();
+export default function WorkspacePage({ user, logout, activeTab, setActiveTab }) {
   const {
     students,
     loading: studentsLoading,
@@ -73,7 +67,6 @@ export default function DashboardPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
 
   // UI State
-  const [activeTab, setActiveTab] = useState("calendar");
   const [newStudentName, setNewStudentName] = useState("");
   const [newTeachingTime, setNewTeachingTime] = useState("");
   const [editTeachingTime, setEditTeachingTime] = useState("");
@@ -96,25 +89,6 @@ export default function DashboardPage() {
   const [pendingActions, setPendingActions] = useState(0);
   const [actionError, setActionError] = useState("");
   const [confirmation, setConfirmation] = useState(null);
-  // Kept apart from save errors: a slow sign-in can still succeed after its
-  // timeout, and that message must not follow the user into the workspace.
-  const [signingIn, setSigningIn] = useState(false);
-  const [loginError, setLoginError] = useState("");
-  const handleLogin = async () => {
-    setSigningIn(true);
-    setLoginError("");
-    try {
-      await login();
-    } catch (err) {
-      setLoginError(err.message);
-    } finally {
-      setSigningIn(false);
-    }
-  };
-  const handleLogout = async () => {
-    await logout();
-    setLoginError("");
-  };
   const busy = pendingActions > 0;
   const runAction = async (action, { local = false } = {}) => {
     if (!local && !navigator.onLine) {
@@ -152,7 +126,7 @@ export default function DashboardPage() {
   });
   const unsavedOverview = students.some((student) =>
     Object.entries(overviewNotesDrafts[student.id] || {}).some(([month, text]) => text !== (student.overviewNotes?.[month] || "")) ||
-    Object.entries(overviewDrafts[student.id] || {}).some(([month, values]) => JSON.stringify(values) !== JSON.stringify(student.overview?.[month] || []))
+    Object.values(overviewDrafts[student.id] || {}).some(isDraftDirty)
   );
   const hasUnsavedChanges = unsavedNotes || unsavedOverview || sessionDirty;
   useEffect(() => {
@@ -192,9 +166,6 @@ export default function DashboardPage() {
       count: keys.filter((k) => selectedStudent.sessions[k].taught).length,
     };
   }, [selectedStudent, currentDate]);
-
-  const loading = authLoading || studentsLoading;
-  const error = authError || studentsError;
 
   const changeMonth = (delta) =>
     setCurrentDate(
@@ -250,34 +221,9 @@ export default function DashboardPage() {
     runAction(() => reorderStudents(user.uid, fullOrder));
   };
 
-  const getMonthKey = (date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-  const getSessionDaysForMonth = (student) => {
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth() + 1;
-    const sessions = student?.sessions || {};
-
-    const days = Object.entries(sessions)
-      .filter(([key, session]) => {
-        const [y, m] = key.split("-").map(Number);
-        return y === year && m === month && session?.taught;
-      })
-      .map(([key]) => Number(key.split("-")[2]))
-      .filter((day) => Number.isFinite(day))
-      .sort((a, b) => a - b);
-
-    return Array.from(new Set(days));
-  };
-
   const getOverviewValues = (student) => {
     const monthKey = getMonthKey(currentDate);
-    const draft = overviewDrafts?.[student.id]?.[monthKey];
-    if (draft) return Array.from({ length: 16 }, (_, i) => draft[i] ?? "");
-
-    const sessionDays = getSessionDaysForMonth(student);
-    const values = sessionDays.map((day) => String(day)).slice(0, 16);
-    return Array.from({ length: 16 }, (_, i) => values[i] ?? "");
+    return getValues(student, monthKey, overviewDrafts[student.id]?.[monthKey]);
   };
 
   const getOverviewNote = (student) => {
@@ -290,27 +236,16 @@ export default function DashboardPage() {
   };
 
   const handleOverviewCellChange = (studentId, index, value) => {
-    const cleaned = value.replace(/[^\d]/g, "");
-    let next = cleaned.slice(0, 2);
-    if (next && (Number(next) < 1 || Number(next) > 31)) return;
-
     const monthKey = getMonthKey(currentDate);
-    setOverviewDrafts((prev) => {
-      const studentDraft =
-        prev[studentId]?.[monthKey] || getOverviewValues(byId.get(studentId));
-      const nextValues = Array.from(
-        { length: 16 },
-        (_, i) => studentDraft[i] ?? "",
-      );
-      nextValues[index] = next;
-      return {
-        ...prev,
-        [studentId]: {
-          ...(prev[studentId] || {}),
-          [monthKey]: nextValues,
-        },
-      };
-    });
+    const day = cleanDay(value, monthKey);
+    if (day === null) return;
+    setOverviewDrafts((prev) => ({
+      ...prev,
+      [studentId]: {
+        ...prev[studentId],
+        [monthKey]: editDraft(byId.get(studentId), monthKey, prev[studentId]?.[monthKey], index, day),
+      },
+    }));
   };
 
   const handleOverviewNoteChange = (studentId, value) => {
@@ -324,60 +259,30 @@ export default function DashboardPage() {
     }));
   };
 
-  const handleOverviewCommit = async (student, noteOverride) => {
-    if (!user) return;
+  const handleOverviewCommit = (student, note = getOverviewNote(student)) => {
     const monthKey = getMonthKey(currentDate);
-    const year = currentDate.getFullYear();
-    const month = currentDate.getMonth();
-    const daysInMonth = getDaysInMonth(year, month);
+    const draft = overviewDrafts[student.id]?.[monthKey];
+    const changes = getSessionChanges(student, monthKey, draft);
+    if (note !== (student.overviewNotes?.[monthKey] ?? "")) changes.push([["overviewNotes", monthKey], note]);
 
-    const draftValues = getOverviewValues(student);
-    const normalized = draftValues.map((value) => {
-      const parsed = Number.parseInt(value, 10);
-      if (!Number.isFinite(parsed)) return "";
-      if (parsed < 1 || parsed > daysInMonth) return "";
-      return String(parsed);
-    });
-
-    const nextOverview = {
-      ...(student.overview || {}),
-      [monthKey]: normalized,
+    const settle = () => {
+      setOverviewDrafts((prev) => draft ? {
+        ...prev,
+        [student.id]: { ...prev[student.id], [monthKey]: settleDraft(prev[student.id]?.[monthKey], draft) },
+      } : prev);
+      setOverviewNotesDrafts((prev) => {
+        if (prev[student.id]?.[monthKey] !== note) return prev;
+        const notes = { ...prev[student.id] };
+        delete notes[monthKey];
+        return { ...prev, [student.id]: notes };
+      });
     };
-
-    const nextNotes = {
-      ...(student.overviewNotes || {}),
-      [monthKey]: noteOverride ?? getOverviewNote(student),
-    };
-
-    const nextSessions = { ...(student.sessions || {}) };
-    const uniqueDays = Array.from(
-      new Set(
-        normalized
-          .filter(Boolean)
-          .map((value) => Number.parseInt(value, 10))
-          .filter((value) => Number.isFinite(value)),
-      ),
-    );
-
-    uniqueDays.forEach((day) => {
-      const dateKey = generateDateKey(year, month, day);
-      const prev = nextSessions[dateKey] || {};
-      nextSessions[dateKey] = { ...prev, taught: true };
+    // Leaving a cell without changing anything is not a save.
+    if (!changes.length) return settle();
+    runAction(async () => {
+      await updateStudentFields(user.uid, student.id, changes);
+      settle();
     });
-
-    await updateStudent(user.uid, student.id, {
-      overview: nextOverview,
-      overviewNotes: nextNotes,
-      sessions: nextSessions,
-    });
-
-    setOverviewDrafts((prev) => ({
-      ...prev,
-      [student.id]: {
-        ...(prev[student.id] || {}),
-        [monthKey]: normalized,
-      },
-    }));
   };
 
   const handleStartEditing = (student, e) => {
@@ -433,23 +338,17 @@ export default function DashboardPage() {
     if (modalData.feePaid && amount !== "" && (!Number.isFinite(Number(amount)) || Number(amount) < 0 || !/^\d+(\.\d{1,2})?$/.test(amount))) {
       throw new Error("Enter a valid payment amount with up to two decimal places.");
     }
-    const updatedSessions = {
-      ...(selectedStudent.sessions || {}),
-      [modalData.dateKey]: {
-        taught: modalData.taught,
-        topic: modalData.topic,
-        feePaid: modalData.feePaid,
-        ...(modalData.feePaid && amount !== "" ? { paymentAmount: Number(amount) } : {}),
-      },
+    const isEmpty = !modalData.taught && !modalData.topic.trim() && !modalData.feePaid;
+    const entry = {
+      taught: modalData.taught,
+      topic: modalData.topic,
+      feePaid: modalData.feePaid,
+      ...(modalData.feePaid && amount !== "" ? { paymentAmount: Number(amount) } : {}),
     };
 
-    if (!modalData.taught && !modalData.topic.trim() && !modalData.feePaid) {
-      delete updatedSessions[modalData.dateKey];
-    }
-
-    await updateStudent(user.uid, selectedStudent.id, {
-      sessions: updatedSessions,
-    });
+    await updateStudentFields(user.uid, selectedStudent.id, [
+      [["sessions", modalData.dateKey], isEmpty ? undefined : entry],
+    ]);
     setIsModalOpen(false);
   };
 
@@ -466,16 +365,13 @@ export default function DashboardPage() {
     });
   };
 
-  if (loading) return <LoadingScreen />;
-  if (error) return <SetupError error={error} onLogout={user ? () => runAction(handleLogout, { local: true }) : undefined} />;
-  if (!user)
-    return (
-      <WelcomeScreen
-        onLogin={handleLogin}
-        busy={signingIn}
-        error={loginError}
-      />
-    );
+  const signOut = async () => {
+    await ensureAllSynced();
+    await logout();
+  };
+
+  if (studentsLoading) return <LoadingScreen />;
+  if (studentsError) return <SetupError error={studentsError} notice={actionError} onLogout={() => runAction(signOut, { local: true })} />;
 
   const monthLabel =
     MONTHS[currentDate.getMonth()] + " " + currentDate.getFullYear();
@@ -524,10 +420,10 @@ export default function DashboardPage() {
           getNote={getOverviewNote}
           onCellChange={handleOverviewCellChange}
           onNoteChange={handleOverviewNoteChange}
-          onCommit={(student) => runAction(() => handleOverviewCommit(student))}
+          onCommit={(student) => handleOverviewCommit(student)}
           onClearNote={(student) => {
             handleOverviewNoteChange(student.id, "");
-            runAction(() => handleOverviewCommit(student, ""));
+            handleOverviewCommit(student, "");
           }}
         />
       )}
@@ -608,11 +504,6 @@ export default function DashboardPage() {
           saved={saved}
           studentCount={visibleStudents.length}
           onLogout={() => {
-            const signOut = async () => {
-              await handleLogout();
-              setNoteDrafts({}); setOverviewDrafts({}); setOverviewNotesDrafts({});
-              setSelectedStudentId(null); setSaved(false);
-            };
             if (hasUnsavedChanges) setConfirmation({ title: "Sign out without saving?", description: "Unsaved drafts will be discarded. Stay here to save your changes first.", cancelLabel: "Stay here", confirmLabel: "Discard and sign out", local: true, action: signOut });
             else runAction(signOut, { local: true });
           }}

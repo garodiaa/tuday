@@ -86,6 +86,17 @@ async function setup(
     function emit(students) { window.__testStudents = students; listeners.forEach(fn => fn()); }
     export async function addStudent(uid, name, teachingDays = [], teachingTime = "") { const id = 'new-student'; emit([...snapshot(), { id, name, teachingDays, teachingTime, sessions: {}, todo: '' }]); return { id }; }
     export async function updateStudent(uid, id, patch) { if (window.__failNextSave) { window.__failNextSave = false; throw new Error('Test save failed. Please try again.'); } if (window.__holdSave) await new Promise(resolve => { window.__finishSave = resolve; }); emit(snapshot().map(s => s.id === id ? {...s, ...patch} : s)); }
+    export async function updateStudentFields(uid, id, changes) {
+      window.__fieldSaves = [...(window.__fieldSaves || []), changes.map(([path]) => path.join('/'))];
+      const student = structuredClone(snapshot().find(s => s.id === id));
+      for (const [path, value] of changes) {
+        let target = student;
+        for (const key of path.slice(0, -1)) target = target[key] ??= {};
+        if (value === undefined) delete target[path.at(-1)]; else target[path.at(-1)] = value;
+      }
+      await updateStudent(uid, id, student);
+    }
+    export async function ensureAllSynced() {}
     export async function deleteStudent(uid, id) { emit(snapshot().filter(s => s.id !== id)); }
     export async function reorderStudents(uid, ids) { emit(ids.map(id => snapshot().find(s => s.id === id))); }
   `,
@@ -135,7 +146,8 @@ test("overview preserves existing dates and clears monthly notes", async ({
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await page.getByRole("button", { name: "3 dates per row" }).click();
   await expect(page.getByLabel("Date entry 1 for Alex Morgan", { exact: true }).locator("..")).toHaveClass(/grid-cols-3/);
-  await expect(page.getByLabel("Date entry 16 for Alex Morgan", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Date entry 12 for Alex Morgan", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Date entry 13 for Alex Morgan", { exact: true })).toHaveCount(0);
   await nav(page).getByRole("button", { name: "Calendar", exact: true }).click();
   await nav(page).getByRole("button", { name: "Overview", exact: true }).click();
   await expect(page.getByRole("button", { name: "3 dates per row" })).toHaveAttribute("aria-pressed", "true");
@@ -177,6 +189,68 @@ test("overview preserves existing dates and clears monthly notes", async ({
     page.getByLabel("Date entry 3 for Alex Morgan", { exact: true }),
   ).toHaveValue("12");
   expect(errors).toEqual([]);
+});
+
+test("overview removes and moves classes but keeps their notes and payments", async ({ page }) => {
+  await setup(page);
+  await nav(page).getByRole("button", { name: "Overview", exact: true }).click();
+  const cell = (index) => page.getByLabel(`Date entry ${index} for Alex Morgan`, { exact: true });
+  const heading = page.getByRole("heading", { name: "Overview" });
+  const sessions = () => page.evaluate(() => Object.fromEntries(Object.entries(window.__testStudents[0].sessions).map(([key, value]) => [key.slice(-2), value])));
+
+  // Leaving a cell unchanged must not save anything.
+  await cell(1).focus();
+  await heading.click();
+  expect(await page.evaluate(() => window.__fieldSaves)).toBeUndefined();
+
+  await cell(1).fill(""); // Has a note and a payment.
+  await heading.click();
+  await expect.poll(sessions).toEqual({ "03": { taught: false, topic: "Algebra practice", feePaid: true }, "08": { taught: true, topic: "", feePaid: false } });
+  await expect(page.getByText("1 classes").first()).toBeVisible();
+  await expect(cell(2)).toHaveValue("8"); // Cells must not shift while editing.
+
+  await cell(2).fill("9"); // Moves a class that has no details.
+  await heading.click();
+  await expect.poll(async () => Object.keys(await sessions()).sort()).toEqual(["03", "09"]);
+  const saves = await page.evaluate(() => window.__fieldSaves.map((paths) => paths.map((path) => path.replace(/\d{4}-\d{2}-/, ""))));
+  expect(saves).toEqual([["sessions/03/taught"], ["sessions/08", "sessions/09/taught"]]);
+
+  // Re-adding the date brings its note and payment back into the month.
+  await cell(1).fill("3");
+  await heading.click();
+  await expect.poll(async () => (await sessions())["03"]).toEqual({ taught: true, topic: "Algebra practice", feePaid: true });
+});
+
+test("overview keeps classes recorded elsewhere while a date is being edited", async ({ page }) => {
+  await setup(page);
+  await nav(page).getByRole("button", { name: "Overview", exact: true }).click();
+  await page.getByLabel("Date entry 3 for Alex Morgan", { exact: true }).fill("12");
+  await page.evaluate(async () => {
+    const { updateStudentFields } = await import("/src/services/students.js");
+    const month = Object.keys(window.__testStudents[0].sessions)[0].slice(0, 7);
+    await updateStudentFields("test-tutor", "alex", [[["sessions", `${month}-20`], { taught: true, topic: "", feePaid: false }]]);
+  });
+  await page.getByRole("heading", { name: "Overview" }).click();
+  await expect.poll(() => page.evaluate(() => Object.keys(window.__testStudents[0].sessions).map((key) => key.slice(-2)).sort())).toEqual(["03", "08", "12", "20"]);
+  await nav(page).getByRole("button", { name: "Calendar", exact: true }).click();
+  await nav(page).getByRole("button", { name: "Overview", exact: true }).click();
+  await expect(page.getByLabel("Date entry 4 for Alex Morgan", { exact: true })).toHaveValue("20");
+});
+
+test("overview starts with 12 dates and grows past them", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await page.evaluate(async () => {
+    const { updateStudentFields } = await import("/src/services/students.js");
+    const month = Object.keys(window.__testStudents[0].sessions)[0].slice(0, 7);
+    await updateStudentFields("test-tutor", "alex", Array.from({ length: 18 }, (_, i) => [["sessions", `${month}-${String(i + 1).padStart(2, "0")}`, "taught"], true]));
+  });
+  await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Overview" }).click();
+  await expect(page.getByLabel("Date entry 18 for Alex Morgan", { exact: true })).toHaveValue("18");
+  await expect(page.getByLabel("Date entry 20 for Alex Morgan", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel(/^Date entry \d+ for Sam Chen$/)).toHaveCount(12);
+  await page.getByLabel("Date entry 12 for Sam Chen", { exact: true }).fill("28");
+  await expect(page.getByLabel(/^Date entry \d+ for Sam Chen$/)).toHaveCount(16);
 });
 
 test("calendar session, payment, notes, save failure, and dialog keyboard behavior", async ({

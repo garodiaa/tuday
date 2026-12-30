@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 async function setupAuth(page, mode = "blocked") {
   await page.clock.install();
   await page.addInitScript((mode) => { window.__authMode = mode; }, mode);
-  await page.route("**/src/lib/firebase.js*", (route) => route.fulfill({ contentType: "application/javascript", body: "export const auth = {}; export const db = null; export const firebaseConfigError = null;" }));
+  await page.route("**/src/lib/firebase.js*", (route) => route.fulfill({ contentType: "application/javascript", body: "export const auth = {}; export const app = null; export const firebaseConfigError = null;" }));
   await page.route("**/firebase_auth.js*", (route) => route.fulfill({
     contentType: "application/javascript",
     body: `
@@ -93,37 +93,4 @@ test("setup mistakes and offline sign-in explain what to do", async ({ page, con
   await login.click();
   await expect(page.getByRole("alert")).toContainText("Reconnect to sign in");
   await expect(page.getByRole("alert")).not.toContainText("draft");
-});
-
-test("unreachable records show a connection message, never an empty workspace", async ({ page }) => {
-  await page.clock.install();
-  // Real Firestore client and useStudents hook, with a signed-in user and no server.
-  await page.route("**/src/lib/firebase.js*", async (route) => {
-    const source = await (await route.fetch()).text();
-    const [, appUrl] = source.match(/from\s+["']([^"']*firebase_app\.js[^"']*)["']/);
-    const [, dbUrl] = source.match(/from\s+["']([^"']*firebase_firestore\.js[^"']*)["']/);
-    await route.fulfill({ contentType: "application/javascript", body: `
-      import { initializeApp } from ${JSON.stringify(appUrl)};
-      import { getFirestore } from ${JSON.stringify(dbUrl)};
-      export const auth = {}; export const firebaseConfigError = null;
-      export const db = getFirestore(initializeApp({ projectId: "offline-test", apiKey: "test", appId: "test" }));` });
-  });
-  await page.route("**/firebase_auth.js*", (route) => route.fulfill({ contentType: "application/javascript", body: `
-    export class GoogleAuthProvider {}
-    const user = { uid: "test", displayName: "Test Tutor", email: "test@example.test" };
-    export function onAuthStateChanged(auth, callback) { window.__authCallback = callback; queueMicrotask(() => callback(user)); return () => {}; }
-    export async function signInWithPopup() {}
-    export async function signOut() { window.__authCallback(null); }` }));
-  let attempted = false;
-  await page.route("https://firestore.googleapis.com/**", (route) => { attempted = true; return route.abort(); });
-  await page.goto("/");
-  await expect.poll(() => attempted).toBe(true);
-  await page.clock.runFor(12000);
-  await expect(page.getByRole("status")).toContainText("Your Tutoring Space");
-  await expect(page.getByRole("button", { name: "Add a student", exact: true })).toHaveCount(0);
-  await page.clock.runFor(5000);
-  await expect(page.getByText(/taking too long to load/)).toBeVisible();
-  await expect(page.getByText(/environment variables/)).toHaveCount(0);
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
 });

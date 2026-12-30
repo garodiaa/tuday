@@ -7,6 +7,7 @@ import {
 } from "firebase/auth";
 import { auth, firebaseConfigError } from "../lib/firebase";
 import { timeoutError } from "../lib/errors";
+import { clearLocalRecords } from "../lib/localRecords";
 
 function describeLoginError(err) {
   const code = err?.code || "";
@@ -48,6 +49,7 @@ export function useAuth() {
       clearTimeout(timer);
       setUser(currentUser);
       if (currentUser) completeLogin.current?.(currentUser);
+      else clearLocalRecords();
       setError(null);
       setLoading(false);
     }, (failure) => {

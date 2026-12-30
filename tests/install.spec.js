@@ -6,7 +6,7 @@ const MESSENGER = "Mozilla/5.0 (Linux; Android 14; SM-A155F; wv) AppleWebKit/537
 
 async function open(page) {
   // Signed out, without contacting Firebase.
-  await page.route("**/src/lib/firebase.js*", (route) => route.fulfill({ contentType: "application/javascript", body: "export const auth = {}; export const db = null; export const firebaseConfigError = null;" }));
+  await page.route("**/src/lib/firebase.js*", (route) => route.fulfill({ contentType: "application/javascript", body: "export const auth = {}; export const app = null; export const firebaseConfigError = null;" }));
   await page.route("**/firebase_auth.js*", (route) => route.fulfill({ contentType: "application/javascript", body: `
     export class GoogleAuthProvider {}
     export function onAuthStateChanged(auth, callback) { queueMicrotask(() => callback(null)); return () => {}; }

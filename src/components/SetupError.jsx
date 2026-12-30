@@ -2,7 +2,7 @@ import { AlertCircle, LogOut, RefreshCw } from "lucide-react";
 import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/button";
-import { TIMEOUT_CODE } from "@/lib/errors";
+import { CRASH_CODE, TIMEOUT_CODE } from "@/lib/errors";
 import {
   Card,
   CardContent,
@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-export function SetupError({ error, onLogout }) {
+export function SetupError({ error, onLogout, notice }) {
   const code = error?.code;
   const message = String(error?.message || error);
   return (
@@ -24,16 +24,18 @@ export function SetupError({ error, onLogout }) {
         <Card className="w-full max-w-lg">
           <CardHeader>
             <AlertCircle className="mb-3 size-8 text-primary" />
-            <CardTitle>Let’s get you connected</CardTitle>
+            <CardTitle>{code === CRASH_CODE ? "Let’s try that again" : "Let’s get you connected"}</CardTitle>
             <CardDescription>
-              Tuday couldn’t connect to your workspace.
+              {code === CRASH_CODE ? "Tuday ran into a problem." : "Tuday couldn’t connect to your workspace."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5 text-sm">
             <p className="rounded-lg bg-muted p-3 break-words font-mono text-xs">
               {message}
             </p>
-            {code === TIMEOUT_CODE ? (
+            {code === CRASH_CODE ? (
+              <p>Reload the page to continue. Your saved records are not affected.</p>
+            ) : code === TIMEOUT_CODE ? (
               <p>
                 Tuday will open by itself if the connection comes back. If it
                 doesn’t, switch networks or turn off any ad blocker or VPN, then
@@ -80,6 +82,7 @@ export function SetupError({ error, onLogout }) {
                 them.
               </p>
             )}
+            {notice && <p role="alert" className="text-destructive">{notice}</p>}
             <div className="flex flex-wrap gap-3">
               <Button onClick={() => window.location.reload()}>
                 <RefreshCw />

@@ -87,7 +87,8 @@ export function ProfilePanel({ user, onLogout, busy, online, syncBusy, dirty, sa
         <p className="text-xs leading-relaxed text-muted-foreground">
           Google handles secure sign-in, and your records are saved under your
           account in Google’s Firebase database. This device remembers your
-          sign-in and theme.
+          sign-in and theme, and keeps a copy of your records for viewing
+          offline until you sign out.
         </p>
       </section>
 

@@ -43,7 +43,7 @@ Built for independent tutors teaching online or in person. Sign in with Google, 
 - **Keep daily class notes.** Record topics covered, homework, or observations on a specific date.
 - **Record payment dates.** Mark tuition received on the calendar. Payment tracking currently records a paid flag per date; it does not calculate balances or generate invoices.
 - **Manage your students.** Add, rename, reorder, hide, restore, or delete students. Hiding a student preserves their sessions and notes.
-- **Review the month.** See students together in a compact overview with editable date grids and monthly notes.
+- **Review the month.** See students together in a compact overview with editable date grids and monthly notes. Each student starts with 12 dates, and rows are added as they fill up. Clearing a date removes the class but keeps any note or payment on it.
 - **Keep student-specific reminders.** Save freeform notes and to-do text for each student.
 - **Use it across devices.** Sign in with Google to access your Firestore-backed records, switch between light and dark themes, and install Tuday as a PWA on supported browsers.
 - **Protect unfinished work.** Keep note drafts while switching students or tabs, and confirm before discarding class edits or signing out with unsaved changes.
@@ -120,7 +120,7 @@ Restart the development server after changing `.env`.
 | `npm run preview`  | Preview the production build locally                                 |
 | `npm run lint`     | Check the source with ESLint                                         |
 | `npm run test:e2e` | Check desktop/mobile flows in Microsoft Edge with isolated test data |
-| `npm run test:pwa` | Build and verify sitemap/robots routing with an active service worker, plus offline app-shell loading |
+| `npm run test:pwa` | Build and verify sitemap/robots routing with an active service worker, plus offline loading of the app shell and workspace |
 
 Browser tests require Microsoft Edge. They mock authentication and database boundaries, so they do not read or write a real Firebase account. The PWA check runs against a local production preview. Screenshots and traces are written to the ignored `test-results/` directory.
 
@@ -128,13 +128,15 @@ Browser tests require Microsoft Edge. They mock authentication and database boun
 
 Student note drafts stay in memory while switching students or tabs. Closing an edited class entry or signing out with unsaved drafts asks for confirmation. Reloading or closing a tab with edits requests the browser’s unsaved-changes warning. Drafts are not durable backups and can be lost if the browser or operating system closes the app without a warning.
 
-An internet connection is needed for Google sign-in and syncing records. Saves started while offline are blocked; an in-flight save can wait for reconnection. Loading the installed app’s interface offline does not mean its records have synced.
+An internet connection is needed for Google sign-in and syncing records. Once records have loaded on a device, a copy is kept there so they can be read offline. Saves started while offline are blocked; an in-flight save is kept and sent after reconnecting. Signing out deletes the offline copy, and waits for unsent changes first.
 
-Firebase Authentication handles Google sign-in, and Cloud Firestore stores teaching records under the signed-in account. The browser retains the sign-in session and theme preference. Google Analytics is configured in [`index.html`](index.html); no custom analytics events containing student names or lesson notes are implemented.
+Each save changes only the edited date or field, so edits from two devices do not overwrite each other’s classes.
+
+Firebase Authentication handles Google sign-in, and Cloud Firestore stores teaching records under the signed-in account. The browser retains the sign-in session, theme preference, and, until sign-out, an offline copy of the records. Google Analytics is configured in [`index.html`](index.html); no custom analytics events containing student names or lesson notes are implemented.
 
 ## Data and project structure
 
-By default, student documents live at `users/{uid}/students/{studentId}`. Each document holds the student's name and display order, visibility state, dated session records (`taught`, `topic`, `feePaid`), freeform to-do text, and monthly overview data.
+By default, student documents live at `users/{uid}/students/{studentId}`. Each document holds the student's name and display order, visibility state, dated session records (`taught`, `topic`, `feePaid`), freeform to-do text, and monthly overview notes. Overview dates come from the session records; an `overview` field on older documents is no longer used.
 
 The optional `teachingDays` field stores recurring weekdays as numbers (`0` = Sunday through `6` = Saturday). Existing records without this field have no default schedule. Changes apply to the calendar's recurring highlights across all months, without rewriting sessions or payment records.
 

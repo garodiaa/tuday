@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { EmptyStudents, MonthNavigation } from "./Workspace";
+import { getSlotCount } from "@/lib/overview";
 
 export function OverviewPanel({
   students,
@@ -125,7 +126,7 @@ export function OverviewPanel({
                 </div>
                 <CardContent className="p-3">
                   <div className={`grid gap-1.5 ${columns === 3 ? "grid-cols-3" : "grid-cols-4"}`}>
-                    {values.map((value, index) => (
+                    {Array.from({ length: getSlotCount(values, columns) }, (_, index) => values[index] ?? "").map((value, index) => (
                       <Input
                         key={index}
                         value={value}

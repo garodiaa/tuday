@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readdir } from "node:fs/promises";
 import { preview } from "vite";
 import { chromium } from "@playwright/test";
 
@@ -26,11 +27,15 @@ try {
     }
     assert.doesNotMatch(body, /<div id="root">/);
   }
+  const chunk = (await readdir("dist/assets")).find((name) => /^WorkspacePage-.*\.js$/.test(name));
+  assert.ok(chunk, "The workspace should be a separate file from the welcome page.");
   await context.setOffline(true);
   const response = await page.goto("http://127.0.0.1:4175/");
   assert.equal(response.status(), 200);
   assert.match(await response.text(), /<div id="root">/);
-  console.log("Passed: sitemap and robots bypass the active service worker; the app shell still opens offline.");
+  // The separately loaded workspace must also be available offline.
+  assert.equal(await page.evaluate(async (url) => typeof (await import(url)).default, `/assets/${chunk}`), "function");
+  console.log("Passed: sitemap and robots bypass the active service worker; the app shell and workspace still open offline.");
 } finally {
   await browser?.close();
   await new Promise((resolve, reject) => server.httpServer.close((error) => error ? reject(error) : resolve()));
