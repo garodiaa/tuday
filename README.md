@@ -132,7 +132,7 @@ An internet connection is needed for Google sign-in and syncing records. Once re
 
 Each save changes only the edited date or field, so edits from two devices do not overwrite each other’s classes.
 
-Firebase Authentication handles Google sign-in, and Cloud Firestore stores teaching records under the signed-in account. The browser retains the sign-in session, theme preference, and, until sign-out, an offline copy of the records. Google Analytics is configured in [`index.html`](index.html); no custom analytics events containing student names or lesson notes are implemented.
+Firebase Authentication handles Google sign-in, and Cloud Firestore stores teaching records under the signed-in account. The browser retains the sign-in session, theme preference, and, until sign-out, an offline copy of the records. Google Analytics is configured in [`index.html`](index.html), and Vercel Web Analytics counts page views in production builds through [`src/App.jsx`](src/App.jsx) (enable it under **Analytics** in the Vercel project); no custom analytics events containing student names or lesson notes are implemented.
 
 ## Data and project structure
 
