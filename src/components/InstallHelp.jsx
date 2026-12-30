@@ -1,24 +1,21 @@
 import { Smartphone } from "lucide-react";
+import { useInstall } from "@/hooks/useInstall";
+import { InstallButton } from "./InstallButton";
+import { AndroidSteps, IosSteps } from "./InstallSteps";
 
 export function InstallHelp({ prominent = false }) {
+  const state = useInstall();
+  if (state === "standalone") return null;
+
   const instructions = (
     <div className="mt-4 space-y-4 text-sm leading-relaxed text-muted-foreground">
       <div>
         <h3 className="mb-2 font-sans text-sm font-semibold text-foreground">iPhone or iPad</h3>
-        <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-primary">
-          <li>Open Tuday in <strong>Safari</strong>.</li>
-          <li>Tap <strong>Share</strong> (the square with an arrow pointing up).</li>
-          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-          <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
-        </ol>
+        <IosSteps />
       </div>
       <div>
         <h3 className="mb-2 font-sans text-sm font-semibold text-foreground">Android</h3>
-        <ol className="list-decimal space-y-2 pl-5 marker:font-semibold marker:text-primary">
-          <li>Open Tuday in <strong>Chrome</strong>.</li>
-          <li>Tap the <strong>three-dot menu</strong> in the top-right corner.</li>
-          <li>Choose <strong>Add to Home screen</strong> or <strong>Install app</strong>, then confirm.</li>
-        </ol>
+        <AndroidSteps />
       </div>
       <p className="border-t pt-3 text-xs">On a computer, look for <strong>Install app</strong> in your browser menu. An internet connection is needed to sign in and sync.</p>
     </div>
@@ -34,18 +31,22 @@ export function InstallHelp({ prominent = false }) {
           <h2 className="font-sans text-lg font-semibold">Add to Home Screen</h2>
         </div>
         <p className="mt-3 text-sm text-muted-foreground">Keep Tuday one tap away, just like an app.</p>
+        <div className="mt-4"><InstallButton variant="default" /></div>
         {instructions}
       </section>
     );
   }
 
   return (
-    <details className="rounded-xl border border-border/60 p-4 text-sm">
-      <summary className="cursor-pointer font-sans font-medium">
-        <Smartphone aria-hidden="true" className="mr-2 inline size-4 text-muted-foreground" />
-        Add to Home Screen
-      </summary>
-      {instructions}
-    </details>
+    <section aria-label="Add Tuday to your Home Screen" className="space-y-4 rounded-xl border border-border/60 p-5 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-sans font-medium">Use Tuday like an app</h2>
+        <InstallButton />
+      </div>
+      <details>
+        <summary className="cursor-pointer font-sans text-xs text-muted-foreground">Step-by-step instructions</summary>
+        {instructions}
+      </details>
+    </section>
   );
 }

@@ -207,6 +207,10 @@ After deployment, verify ownership of the site in [Google Search Console](https:
 
 ## Install on your phone
 
+Tap **Add to Home Screen** on the welcome screen, in the workspace header, or in Profile. On Android (and desktop Chrome or Edge) this opens the browser’s install dialog. Apple doesn’t let websites trigger installation, so on iPhone and iPad the button shows the Share menu steps. The button is hidden when Tuday is already running as an installed app.
+
+To install without the button:
+
 **iPhone or iPad**
 
 1. Open Tuday in Safari.
@@ -219,10 +223,12 @@ After deployment, verify ownership of the site in [Google Search Console](https:
 2. Open the three-dot menu.
 3. Choose **Install app** or **Add to Home screen**, then confirm.
 
-Installation help is also available on the welcome and profile screens. Tuday includes an Apple touch icon, Android maskable icons, a standalone manifest, and safe-area spacing for phones.
+Tuday includes an Apple touch icon, Android maskable icons, a standalone manifest, and safe-area spacing for phones.
 
 ### Sign-in recovery
 
-Sign-in uses Firebase's Google popup flow. Blocked or cancelled popups show a retryable message on the welcome screen; a pending popup times out after 45 seconds. Authentication and initial record loading show recovery errors after 15 seconds instead of keeping the launch animation running indefinitely. Installed apps also offer a browser link if sign-in fails. Test Google authentication on a real installed iPhone app after deployment; automated tests mock the provider. Redirect sign-in is not enabled because Safari requires additional hosting/auth-domain configuration for that flow.
+Google blocks sign-in from browsers built into apps such as Messenger, Facebook, and Instagram. Tuday detects common ones and asks the user to open the link in Safari or Chrome.
+
+Sign-in uses Firebase's Google popup flow. Blocked or cancelled popups show a retryable message on the welcome screen; a pending popup releases the button after 45 seconds, and a sign-in completed after that still opens the workspace. Authentication and initial record loading show recovery errors after 15 seconds instead of keeping the launch animation running indefinitely. Installed apps also offer a browser link if sign-in fails. Test Google authentication on a real installed iPhone app after deployment; automated tests mock the provider. Redirect sign-in is not enabled because Safari requires additional hosting/auth-domain configuration for that flow.
 
 Before a release, test on a real iPhone: install over HTTPS, open from the icon, sign in with Google, save a class and note, close and reopen, and check portrait/landscape layouts and the keyboard. An internet connection is needed for authentication and syncing. Desktop mobile emulation does not verify iOS installation or Google sign-in inside the installed app.

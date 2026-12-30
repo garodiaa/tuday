@@ -545,7 +545,8 @@ test("today shortcut and home-screen installation help", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Today", exact: true })).toHaveCount(0);
   await nav(page).getByRole("button", { name: "Profile", exact: true }).click();
   await expect(page.getByText("2.2", { exact: true })).toBeVisible();
-  await page.locator("summary").filter({ hasText: "Add to Home Screen" }).click();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Add to Home Screen" })).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Step-by-step instructions" }).click();
   await expect(page.getByText(/Open Tuday in Safari/)).toBeVisible();
   await page.goto("/not-a-page");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");

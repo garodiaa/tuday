@@ -13,6 +13,9 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { InstallHelp } from "./InstallHelp";
+import { InstallButton } from "./InstallButton";
+import { InAppBrowserNotice } from "./InAppBrowserNotice";
+import { isInAppBrowser, isStandalone } from "@/lib/install";
 import { LandingContent, LandingFaq } from "./LandingContent";
 
 export function WelcomeScreen({ onLogin, busy, error }) {
@@ -47,9 +50,15 @@ export function WelcomeScreen({ onLogin, busy, error }) {
             <p>Mark classes taught, record payments received, and keep lesson notes.</p>
             <p>Spend less time keeping records and more time helping students learn.</p>
           </div>
+          {isInAppBrowser() && (
+            <div className="mt-6">
+              <InAppBrowserNotice>Google doesn’t allow sign-in from the browser inside this app.</InAppBrowserNotice>
+            </div>
+          )}
+          <div className="mt-8 flex flex-wrap items-center gap-3">
           <Button
             size="lg"
-            className="group mt-8 h-12 px-6"
+            className="group h-12 px-6"
             onClick={onLogin}
             disabled={busy}
           >
@@ -63,12 +72,14 @@ export function WelcomeScreen({ onLogin, busy, error }) {
               <ArrowRight className="transition-transform duration-300 group-hover:translate-x-1" />
             )}
           </Button>
+          <InstallButton size="lg" className="h-12 px-6" />
+          </div>
           {error && (
             <div className="mt-3 max-w-md space-y-2">
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
-            {(window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) && (
+            {isStandalone() && (
               <a href="/" target="_blank" rel="noopener noreferrer" className="inline-flex rounded-md border px-3 py-2 text-sm underline underline-offset-4">Open Tuday in browser</a>
             )}
             </div>

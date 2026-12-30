@@ -1,7 +1,8 @@
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, LogOut, RefreshCw } from "lucide-react";
 import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "@/components/ui/button";
+import { TIMEOUT_CODE } from "@/lib/errors";
 import {
   Card,
   CardContent,
@@ -10,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-export function SetupError({ error }) {
+export function SetupError({ error, onLogout }) {
   const code = error?.code;
   const message = String(error?.message || error);
   return (
@@ -32,7 +33,13 @@ export function SetupError({ error }) {
             <p className="rounded-lg bg-muted p-3 break-words font-mono text-xs">
               {message}
             </p>
-            {code === "auth/unauthorized-domain" ? (
+            {code === TIMEOUT_CODE ? (
+              <p>
+                Tuday will open by itself if the connection comes back. If it
+                doesn’t, switch networks or turn off any ad blocker or VPN, then
+                reload. Your saved records are not affected.
+              </p>
+            ) : code === "auth/unauthorized-domain" ? (
               <div className="space-y-3">
                 <p>
                   In your Firebase project, open{" "}
@@ -73,10 +80,18 @@ export function SetupError({ error }) {
                 them.
               </p>
             )}
-            <Button onClick={() => window.location.reload()}>
-              <RefreshCw />
-              Reload page
-            </Button>
+            <div className="flex flex-wrap gap-3">
+              <Button onClick={() => window.location.reload()}>
+                <RefreshCw />
+                Reload page
+              </Button>
+              {onLogout && (
+                <Button variant="outline" onClick={onLogout}>
+                  <LogOut />
+                  Sign out
+                </Button>
+              )}
+            </div>
           </CardContent>
         </Card>
       </main>

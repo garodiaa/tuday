@@ -6,6 +6,28 @@ import {
   signOut,
 } from "firebase/auth";
 import { auth, firebaseConfigError } from "../lib/firebase";
+import { timeoutError } from "../lib/errors";
+
+function describeLoginError(err) {
+  const code = err?.code || "";
+  const messages = {
+    "auth/popup-closed-by-user": "Sign-in was cancelled. Tap Continue with Google to try again.",
+    "auth/cancelled-popup-request": "The previous sign-in was cancelled. Please try again.",
+    "auth/popup-blocked": "Your browser blocked the Google sign-in window. Allow popups, or open Tuday in Safari or Chrome and try again.",
+    "auth/network-request-failed": "Couldn’t connect to Google. Check your connection, turn off any ad blocker for Tuday, and try again.",
+    "auth/web-storage-unsupported": "Your browser is blocking the storage Google sign-in needs. Allow cookies or leave private browsing, then try again.",
+    "auth/user-disabled": "This account has been disabled. Try a different Google account.",
+    "auth/too-many-requests": "Too many sign-in attempts. Wait a few minutes and try again.",
+    // Setup mistakes, for whoever is deploying the app.
+    "auth/unauthorized-domain": `Sign-in isn’t enabled for this web address. In Firebase, open Authentication → Settings → Authorized domains and add ${window.location.hostname}`,
+    "auth/operation-not-allowed": "Google sign-in is turned off. In Firebase, open Authentication → Sign-in method and enable Google.",
+    "auth/configuration-not-found": "Firebase Authentication isn’t set up. In Firebase, open Authentication, choose Get started, and enable Google.",
+  };
+  if (/^auth\/(invalid-api-key|api-key-not-valid)/.test(code)) {
+    return "The Firebase API key isn’t valid. Check VITE_FIREBASE_API_KEY, then rebuild or restart the app.";
+  }
+  return messages[code] || err?.message || "Sign-in failed. Please try again.";
+}
 
 export function useAuth() {
   const initialError =
@@ -19,7 +41,7 @@ export function useAuth() {
     if (initialError) return;
 
     const timer = setTimeout(() => {
-      setError(new Error("Sign-in is taking too long. Check your connection, then reload to retry."));
+      setError(timeoutError("Sign-in is taking too long. Check your connection, then reload to retry."));
       setLoading(false);
     }, 15000);
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -49,18 +71,11 @@ export function useAuth() {
         popup,
         authenticated,
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error("Google sign-in hasn’t finished. Close the sign-in window and try again. If you’re using the installed app, try opening Tuday in Safari or Chrome.")), 45000);
+          timer = setTimeout(() => reject(new Error("Google sign-in hasn’t finished yet. If the sign-in window is still open, carry on there and Tuday will open by itself. Otherwise, try again. If you’re using the installed app, try opening Tuday in Safari or Chrome.")), 45000);
         }),
       ]);
     } catch (err) {
-      const messages = {
-        "auth/popup-closed-by-user": "Sign-in was cancelled. Tap Continue with Google to try again.",
-        "auth/cancelled-popup-request": "The previous sign-in was cancelled. Please try again.",
-        "auth/popup-blocked": "Your browser blocked the Google sign-in window. Allow popups, or open Tuday in Safari or Chrome and try again.",
-        "auth/network-request-failed": "Couldn’t connect to Google. Check your connection and try again.",
-        "auth/unauthorized-domain": "Sign-in isn’t enabled for this web address. Add this domain to Firebase Authentication’s authorized domains.",
-      };
-      throw new Error(messages[err.code] || err.message || "Sign-in failed. Please try again.");
+      throw new Error(describeLoginError(err), { cause: err });
     } finally {
       clearTimeout(timer);
       completeLogin.current = null;

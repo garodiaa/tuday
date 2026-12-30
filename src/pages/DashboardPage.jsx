@@ -96,6 +96,25 @@ export default function DashboardPage() {
   const [pendingActions, setPendingActions] = useState(0);
   const [actionError, setActionError] = useState("");
   const [confirmation, setConfirmation] = useState(null);
+  // Kept apart from save errors: a slow sign-in can still succeed after its
+  // timeout, and that message must not follow the user into the workspace.
+  const [signingIn, setSigningIn] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const handleLogin = async () => {
+    setSigningIn(true);
+    setLoginError("");
+    try {
+      await login();
+    } catch (err) {
+      setLoginError(err.message);
+    } finally {
+      setSigningIn(false);
+    }
+  };
+  const handleLogout = async () => {
+    await logout();
+    setLoginError("");
+  };
   const busy = pendingActions > 0;
   const runAction = async (action, { local = false } = {}) => {
     if (!local && !navigator.onLine) {
@@ -448,13 +467,13 @@ export default function DashboardPage() {
   };
 
   if (loading) return <LoadingScreen />;
-  if (error) return <SetupError error={error} />;
+  if (error) return <SetupError error={error} onLogout={user ? () => runAction(handleLogout, { local: true }) : undefined} />;
   if (!user)
     return (
       <WelcomeScreen
-        onLogin={() => runAction(login)}
-        busy={busy}
-        error={actionError}
+        onLogin={handleLogin}
+        busy={signingIn}
+        error={loginError}
       />
     );
 
@@ -590,12 +609,12 @@ export default function DashboardPage() {
           studentCount={visibleStudents.length}
           onLogout={() => {
             const signOut = async () => {
-              await logout();
+              await handleLogout();
               setNoteDrafts({}); setOverviewDrafts({}); setOverviewNotesDrafts({});
               setSelectedStudentId(null); setSaved(false);
             };
-            if (hasUnsavedChanges) setConfirmation({ title: "Sign out without saving?", description: "Unsaved drafts will be discarded. Stay here to save your changes first.", cancelLabel: "Stay here", confirmLabel: "Discard and sign out", action: signOut });
-            else runAction(signOut);
+            if (hasUnsavedChanges) setConfirmation({ title: "Sign out without saving?", description: "Unsaved drafts will be discarded. Stay here to save your changes first.", cancelLabel: "Stay here", confirmLabel: "Discard and sign out", local: true, action: signOut });
+            else runAction(signOut, { local: true });
           }}
           busy={busy}
         />

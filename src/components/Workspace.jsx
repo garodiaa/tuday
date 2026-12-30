@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Brand } from "./Brand";
 import { ThemeToggle } from "./ThemeToggle";
+import { InstallButton } from "./InstallButton";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -163,6 +164,7 @@ export function Workspace({
             </div>
             <div className="flex items-center gap-2">
               {syncStatus}
+              <InstallButton iconOnly />
               <ThemeToggle />
               <span className="mx-1 hidden h-5 border-l lg:block" />
               <Button

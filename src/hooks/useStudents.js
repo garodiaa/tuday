@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, onSnapshot, query } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { getEnvOrDefault } from "../lib/env";
+import { timeoutError } from "../lib/errors";
+
+const initialState = { uid: null, students: [], loading: true, error: null };
 
 function getStudentsCollectionRef(uid) {
   const basePath = getEnvOrDefault("VITE_FIRESTORE_BASE_PATH", "users");
@@ -26,19 +29,27 @@ function sortStudents(list) {
 }
 
 export function useStudents(user) {
-  const [snapshotState, setSnapshotState] = useState({ uid: null, students: [], loading: true, error: null });
+  const [snapshotState, setSnapshotState] = useState(initialState);
   const { students, loading, error } = snapshotState;
 
   useEffect(() => {
     if (!user || !db) return;
     const q = query(getStudentsCollectionRef(user.uid));
     const timer = setTimeout(() => {
-      setSnapshotState({ uid: user.uid, students: [], loading: false, error: new Error("Your records are taking too long to load. Check your connection and reload to retry.") });
+      setSnapshotState({ uid: user.uid, students: [], loading: false, error: timeoutError("Your records are taking too long to load. Check your connection and reload to retry.") });
     }, 15000);
 
+    let synced = false;
     const unsubscribe = onSnapshot(
       q,
+      // Without metadata events, an account with no students would never hear
+      // that the server confirmed the empty list.
+      { includeMetadataChanges: true },
       (snapshot) => {
+        // When the server can't be reached, Firestore reports an empty cached list
+        // after 10 seconds. Showing it would look like every record was deleted.
+        if (!synced && snapshot.empty && snapshot.metadata.fromCache) return;
+        synced = true;
         clearTimeout(timer);
         setSnapshotState({ uid: user.uid, students: sortStudents(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))), loading: false, error: null });
       },
@@ -48,7 +59,7 @@ export function useStudents(user) {
       }
     );
 
-    return () => { clearTimeout(timer); unsubscribe(); };
+    return () => { clearTimeout(timer); unsubscribe(); setSnapshotState(initialState); };
   }, [user]);
 
   // Optimistic reorder so the list doesn't flash back while Firestore syncs.
