@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/bn/privacy",
+      "destination": "/bn-privacy.html"
+    },
+    {
+      "source": "/bn",
+      "destination": "/bn.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

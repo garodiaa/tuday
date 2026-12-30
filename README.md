@@ -48,7 +48,7 @@ Built for independent tutors teaching online or in person. Sign in with Google, 
 - **Use it across devices.** Sign in with Google to access your Firestore-backed records, switch between light and dark themes, and install Tuday as a PWA on supported browsers.
 - **Protect unfinished work.** Keep note drafts while switching students or tabs, and confirm before discarding class edits or signing out with unsaved changes.
 - **See connection and save status.** A compact header indicator shows online, offline, saving, saved, unsaved, and failed states beside the theme toggle.
-- **Get started with guidance.** The public homepage explains the features, includes a shadcn FAQ accordion, and provides step-by-step installation instructions.
+- **Get started in English or Bangla.** The public homepage has an example calendar to try, an FAQ, and installation steps. English is the default at `/`; the Bangla version is at `/bn`. The signed-in workspace is in English.
 
 ## A typical teaching day
 
@@ -180,6 +180,14 @@ Changing the Vercel domain alone does not require changing `VITE_FIREBASE_AUTH_D
 Tuday uses shadcn/ui components in `src/components/ui`, with grey, black, white, and **#FF5900** orange design tokens in `src/index.css`. **Bitcount Prop Single** provides the dotted brand type; **DM Sans** keeps dates, student names, notes, and other reading text clear. The desktop sidebar becomes bottom navigation on mobile, with a persistent underline for the active section.
 
 `components.json` configures the component registry; add components with `npx shadcn@latest add <component>`. The `@/` alias points to `src/`.
+
+## Homepage languages
+
+All homepage text, in both languages, lives in [`src/lib/landingContent.js`](src/lib/landingContent.js); keep the `en` and `bn` entries in the same shape. The install steps, which contain formatting, are in [`src/components/InstallSteps.jsx`](src/components/InstallSteps.jsx). The language comes from the address (`/` or `/bn`), and a visitor’s choice is remembered on their device.
+
+The privacy page is at `/privacy` and `/bn/privacy`, with its text in the same file. Update it, including its date, whenever Tuday starts storing, sending, or measuring something new.
+
+The build also writes a static file for each of these pages, with its own metadata and content for search engines and link previews, and lists them in the sitemap. [`vercel.json`](vercel.json) maps the addresses to the files. Bangla text uses **Anek Bangla**.
 
 ## Logo assets
 

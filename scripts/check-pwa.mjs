@@ -33,9 +33,14 @@ try {
   const response = await page.goto("http://127.0.0.1:4175/");
   assert.equal(response.status(), 200);
   assert.match(await response.text(), /<div id="root">/);
+  const bangla = await page.goto("http://127.0.0.1:4175/bn");
+  assert.match(await bangla.text(), /<html lang="bn">/);
+  await page.getByRole("link", { name: "English" }).waitFor();
+  await page.goto("http://127.0.0.1:4175/bn/privacy");
+  await page.getByRole("heading", { level: 1, name: "আপনার রেকর্ড আপনারই" }).waitFor();
   // The separately loaded workspace must also be available offline.
   assert.equal(await page.evaluate(async (url) => typeof (await import(url)).default, `/assets/${chunk}`), "function");
-  console.log("Passed: sitemap and robots bypass the active service worker; the app shell and workspace still open offline.");
+  console.log("Passed: sitemap and robots bypass the active service worker; the app shell, Bangla pages, and workspace still open offline.");
 } finally {
   await browser?.close();
   await new Promise((resolve, reject) => server.httpServer.close((error) => error ? reject(error) : resolve()));

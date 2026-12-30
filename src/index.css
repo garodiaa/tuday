@@ -4,8 +4,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "DM Sans", sans-serif;
-  --font-brand: "Bitcount Prop Single", "DM Sans", sans-serif;
+  --font-sans: "DM Sans", "Anek Bangla", sans-serif;
+  --font-brand: "Bitcount Prop Single", "DM Sans", "Anek Bangla", sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -32,7 +32,7 @@
 }
 
 :root {
-  font-family: "DM Sans", sans-serif;
+  font-family: "DM Sans", "Anek Bangla", sans-serif;
   color-scheme: light;
   --radius: 0.75rem;
   --background: #f5f5f5;
@@ -214,15 +214,61 @@ textarea {
 .logo-loading .logo-halo {
   animation: halo-breathe 2400ms ease-in-out infinite;
 }
-.welcome-header {
-  animation: enter 500ms ease-out both;
-}
-.welcome-copy,
 .launch-copy {
   animation: enter 650ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
 }
-.welcome-preview {
-  animation: enter 800ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+
+/* Homepage */
+.home-title,
+.home-heading {
+  font-weight: 600;
+}
+.home-heading {
+  text-wrap: balance;
+}
+.home-title {
+  font-size: clamp(2.75rem, 1.6rem + 5vw, 4.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.home-heading {
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+/* The dotted brand face has no Bangla letters, and Bangla needs more line height. */
+:root:lang(bn) :is(h1, h2, .home-title, .home-heading, .home-count) {
+  font-family: "Anek Bangla", "DM Sans", sans-serif;
+  letter-spacing: normal;
+}
+:root:lang(bn) .home-title {
+  font-size: clamp(2.6rem, 1.6rem + 4.4vw, 4.4rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+:root:lang(bn) .home-heading {
+  font-weight: 700;
+  line-height: 1.3;
+}
+/* Example dates fill in one after another, as a tutor would mark them. */
+@keyframes day-mark {
+  from { transform: scale(0); border-radius: 50%; }
+}
+@keyframes day-mark-text {
+  from { color: var(--foreground); }
+}
+@keyframes count-change {
+  from { transform: translateY(0.12em); opacity: 0.4; }
+}
+.day-mark {
+  animation: day-mark 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.day-mark-text {
+  animation: day-mark-text 200ms ease-out backwards;
+}
+.count-change {
+  display: inline-block;
+  animation: count-change 200ms ease-out;
 }
 .loading-dots span {
   width: 5px;

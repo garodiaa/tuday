@@ -63,7 +63,7 @@ export function useAuth() {
 
   const login = async () => {
     if (!auth) throw new Error("Sign-in is unavailable. Reload and try again.");
-    if (!navigator.onLine) throw new Error("You’re offline. Reconnect to sign in.");
+    if (!navigator.onLine) throw Object.assign(new Error("You’re offline. Reconnect to sign in."), { code: "tuday/offline" });
     let timer;
     try {
       const authenticated = new Promise((resolve) => { completeLogin.current = resolve; });
@@ -73,11 +73,11 @@ export function useAuth() {
         popup,
         authenticated,
         new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error("Google sign-in hasn’t finished yet. If the sign-in window is still open, carry on there and Tuday will open by itself. Otherwise, try again. If you’re using the installed app, try opening Tuday in Safari or Chrome.")), 45000);
+          timer = setTimeout(() => reject(Object.assign(new Error("Google sign-in hasn’t finished yet. If the sign-in window is still open, carry on there and Tuday will open by itself. Otherwise, try again. If you’re using the installed app, try opening Tuday in Safari or Chrome."), { code: "tuday/login-timeout" })), 45000);
         }),
       ]);
     } catch (err) {
-      throw new Error(describeLoginError(err), { cause: err });
+      throw Object.assign(new Error(describeLoginError(err), { cause: err }), { code: err?.code });
     } finally {
       clearTimeout(timer);
       completeLogin.current = null;

@@ -2,10 +2,13 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getPlatform } from "@/lib/install";
+import { useText } from "@/lib/language";
 
 export function InAppBrowserNotice({ children }) {
   const [copied, setCopied] = useState(false);
-  const url = window.location.origin;
+  const { inApp } = useText();
+  // Share the page in the language being read.
+  const url = window.location.origin + window.location.pathname.replace(/\/$/, "");
   const browser = getPlatform() === "ios" ? "Safari" : "Chrome";
   const copy = async () => {
     try {
@@ -17,12 +20,12 @@ export function InAppBrowserNotice({ children }) {
   };
   return (
     <div role="note" className="max-w-md space-y-3 rounded-lg border border-primary/25 bg-primary/5 p-4 text-sm leading-6">
-      <p><strong>Open Tuday in {browser}.</strong> {children}</p>
+      <p><strong>{inApp.title(browser)}</strong> {children}</p>
       <div className="flex flex-wrap items-center gap-2">
         <span className="select-all break-all font-sans text-xs text-muted-foreground">{url}</span>
         <Button type="button" variant="outline" size="sm" onClick={copy}>
           {copied ? <Check /> : <Copy />}
-          {copied ? "Copied" : "Copy link"}
+          {copied ? inApp.copied : inApp.copy}
         </Button>
       </div>
     </div>

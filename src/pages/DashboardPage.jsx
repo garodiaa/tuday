@@ -13,22 +13,22 @@ export default function DashboardPage() {
   const { user, loading, error, login, logout } = useAuth();
   const [activeTab, setActiveTab] = useState("calendar");
   const [signingIn, setSigningIn] = useState(false);
-  const [loginError, setLoginError] = useState("");
+  const [loginError, setLoginError] = useState(null);
 
   const handleLogin = async () => {
     setSigningIn(true);
-    setLoginError("");
+    setLoginError(null);
     try {
       await login();
     } catch (err) {
-      setLoginError(err.message);
+      setLoginError(err);
     } finally {
       setSigningIn(false);
     }
   };
   const handleLogout = async () => {
     await logout();
-    setLoginError("");
+    setLoginError(null);
   };
 
   if (loading) return <LoadingScreen />;

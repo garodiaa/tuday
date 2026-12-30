@@ -1,37 +1,33 @@
-import { Smartphone } from "lucide-react";
 import { useInstall } from "@/hooks/useInstall";
+import { useText } from "@/lib/language";
 import { InstallButton } from "./InstallButton";
 import { AndroidSteps, IosSteps } from "./InstallSteps";
 
 export function InstallHelp({ prominent = false }) {
   const state = useInstall();
+  const { install } = useText();
   if (state === "standalone") return null;
 
   const instructions = (
     <div className="mt-4 space-y-4 text-sm leading-relaxed text-muted-foreground">
       <div>
-        <h3 className="mb-2 font-sans text-sm font-semibold text-foreground">iPhone or iPad</h3>
+        <h3 className="mb-2 font-sans text-sm font-semibold text-foreground">{install.ios}</h3>
         <IosSteps />
       </div>
       <div>
-        <h3 className="mb-2 font-sans text-sm font-semibold text-foreground">Android</h3>
+        <h3 className="mb-2 font-sans text-sm font-semibold text-foreground">{install.android}</h3>
         <AndroidSteps />
       </div>
-      <p className="border-t pt-3 text-xs">On a computer, look for <strong>Install app</strong> in your browser menu. An internet connection is needed to sign in and sync.</p>
+      <p className="border-t pt-3">{install.computer}</p>
     </div>
   );
 
   if (prominent) {
     return (
-      <section aria-label="Add Tuday to your Home Screen" className="rounded-2xl border border-primary/25 bg-card p-5 shadow-sm sm:p-6">
-        <div className="flex items-center gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Smartphone aria-hidden="true" className="size-5" />
-          </span>
-          <h2 className="font-sans text-lg font-semibold">Add to Home Screen</h2>
-        </div>
-        <p className="mt-3 text-sm text-muted-foreground">Keep Tuday one tap away, just like an app.</p>
-        <div className="mt-4"><InstallButton variant="default" /></div>
+      <section aria-label={install.region} className="rounded-3xl border bg-card p-6 sm:p-7">
+        <h2 className="font-sans text-xl font-semibold">{install.action}</h2>
+        <p className="mt-1.5 text-base text-muted-foreground">{install.text}</p>
+        <div className="my-5"><InstallButton className="h-11 font-sans" /></div>
         {instructions}
       </section>
     );

@@ -90,6 +90,10 @@ export function ProfilePanel({ user, onLogout, busy, online, syncBusy, dirty, sa
           sign-in and theme, and keeps a copy of your records for viewing
           offline until you sign out.
         </p>
+        {/* A new tab, so unsaved drafts here aren't lost. */}
+        <a href="/privacy" target="_blank" rel="noopener" className="mt-3 inline-block rounded-sm text-xs font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring">
+          Read the full privacy page
+        </a>
       </section>
 
       <section aria-labelledby="profile-about" className="rounded-xl border border-border/60 bg-card p-5">

@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { useEffect } from "react";
 import DashboardPage from "../pages/DashboardPage";
+import PrivacyPage from "../pages/PrivacyPage";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,7 +45,9 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
+        {/* One route for both languages, so switching keeps the page mounted. */}
+        <Route path="/bn?" element={<DashboardPage />} />
+        <Route path="/bn?/privacy" element={<PrivacyPage />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>
